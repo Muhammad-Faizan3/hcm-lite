@@ -53,6 +53,16 @@ export const GENDERS = ['male', 'female', 'other'] as const;
 export const MARITAL_STATUSES = ['single', 'married', 'divorced', 'widowed'] as const;
 export const EMPLOYMENT_TYPES = ['permanent', 'contract', 'temporary', 'internship'] as const;
 
+export const EMPLOYMENT_STATUSES = [
+  'active',
+  'probation',
+  'confirmed',
+  'notice_period',
+  'resigned',
+  'terminated',
+] as const;
+export type EmploymentStatus = (typeof EMPLOYMENT_STATUSES)[number];
+
 export interface EducationRecord {
   level: EducationLevel;
   institute?: string;
@@ -89,8 +99,18 @@ export interface DeclarationInfo {
   companySignature?: string;
 }
 
+export const HISTORY_TYPES = [
+  'profile_update',
+  'department_transfer',
+  'designation_change',
+  'promotion',
+  'status_change',
+  'manager_change',
+] as const;
+export type HistoryType = (typeof HISTORY_TYPES)[number];
+
 export interface EmployeeHistoryRecord {
-  type: 'profile_update' | 'department_transfer' | 'designation_change' | 'promotion' | 'status_change';
+  type: HistoryType;
   from?: string;
   to?: string;
   reason?: string;
@@ -129,7 +149,8 @@ export interface IUser {
   salary: Salary;
   leaveBalance: LeaveBalance;
   employment: EmploymentProfile;
-  employmentStatus: 'active' | 'probation' | 'confirmed' | 'notice_period' | 'resigned' | 'terminated';
+  employmentStatus: EmploymentStatus;
+  manager?: Types.ObjectId | UserLite;
   archivedAt?: Date;
   history: EmployeeHistoryRecord[];
   createdAt: Date;
@@ -359,11 +380,7 @@ const employmentSchema = new Schema(
 
 const employeeHistorySchema = new Schema(
   {
-    type: {
-      type: String,
-      enum: ['profile_update', 'department_transfer', 'designation_change', 'promotion', 'status_change'],
-      required: true,
-    },
+    type: { type: String, enum: HISTORY_TYPES, required: true },
     from: String,
     to: String,
     reason: String,
@@ -387,11 +404,8 @@ const userSchema = new Schema(
     salary: { type: salarySchema, default: () => ({}) },
     leaveBalance: { type: leaveBalanceSchema, default: () => ({}) },
     employment: { type: employmentSchema, default: () => ({}) },
-    employmentStatus: {
-      type: String,
-      enum: ['active', 'probation', 'confirmed', 'notice_period', 'resigned', 'terminated'],
-      default: 'active',
-    },
+    employmentStatus: { type: String, enum: EMPLOYMENT_STATUSES, default: 'active' },
+    manager: ref('User'),
     archivedAt: Date,
     history: { type: [employeeHistorySchema], default: [] },
   },

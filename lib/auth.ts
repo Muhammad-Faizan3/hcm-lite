@@ -57,9 +57,30 @@ export function isHrRole(role: Role): boolean {
 }
 
 export function canManageEmployees(role: Role): boolean {
-  return isAdminRole(role) || isHrRole(role);
+  return isHrRole(role) || isAdminRole(role);
+}
+
+export function canManageOrganization(role: Role): boolean {
+  return canManageEmployees(role);
 }
 
 export function canManagePayroll(role: Role): boolean {
   return isAdminRole(role) || isHrRole(role) || role === 'payroll_officer';
+}
+
+/**
+ * Org-wide payroll visibility (all payslips / salary records). Employees are
+ * excluded on purpose: they may still view their own payslips through the
+ * owner-scoped endpoints.
+ */
+export function canViewPayroll(role: Role): boolean {
+  return canManagePayroll(role);
+}
+
+export function isPayrollRole(role: Role): boolean {
+  return role === 'payroll_officer';
+}
+
+export function canApproveLeaves(role: Role): boolean {
+  return isHrRole(role);
 }

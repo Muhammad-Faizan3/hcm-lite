@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import PDFDocument from 'pdfkit';
 import { route, type RouteContext } from '@/lib/api';
-import { requireUser } from '@/lib/auth';
+import { canManagePayroll, requireUser } from '@/lib/auth';
 import { getCompany, httpError } from '@/lib/helpers';
 import { Payroll, type UserLite } from '@/lib/models';
 
@@ -15,7 +15,7 @@ export const GET = route<{ id: string }>(async (req, ctx: RouteContext<{ id: str
   if (!payroll || !payroll.user) throw httpError(404, 'Payslip not found');
 
   const isOwner = String(payroll.user._id) === String(actor._id);
-  if (!isOwner && !['admin', 'hr'].includes(actor.role)) throw httpError(403, 'You can only download your own payslips');
+  if (!isOwner && !canManagePayroll(actor.role)) throw httpError(403, 'You can only download your own payslips');
 
   const company = await getCompany();
   const money = (n: number) =>

@@ -1,5 +1,5 @@
 import { json, readJson, route, type RouteContext } from '@/lib/api';
-import { requireRole, requireUser } from '@/lib/auth';
+import { canManagePayroll, requireUser } from '@/lib/auth';
 import { httpError, logAudit, notify } from '@/lib/helpers';
 import { User, type Salary } from '@/lib/models';
 
@@ -11,7 +11,7 @@ interface SalaryBody {
 
 export const PUT = route<{ id: string }>(async (req, ctx: RouteContext<{ id: string }>) => {
   const actor = await requireUser(req);
-  requireRole(actor, 'admin', 'hr');
+  if (!canManagePayroll(actor.role)) throw httpError(403, 'You cannot edit salary records');
   const { id } = await ctx.params;
 
   const user = await User.findById(id);

@@ -1,5 +1,5 @@
 import { json, readJson, route } from '@/lib/api';
-import { requireRole, requireUser } from '@/lib/auth';
+import { canManagePayroll, requireUser } from '@/lib/auth';
 import { getCompany, httpError, logAudit, notify } from '@/lib/helpers';
 import { Attendance, Leave, Payroll, User } from '@/lib/models';
 import { computeNet, weekdaysInMonth } from '@/lib/utils';
@@ -9,7 +9,7 @@ const validMonth = (month: unknown): month is string =>
 
 export const POST = route(async (req) => {
   const actor = await requireUser(req);
-  requireRole(actor, 'admin', 'hr');
+  if (!canManagePayroll(actor.role)) throw httpError(403, 'You cannot run payroll');
 
   const { month } = await readJson<{ month?: string }>(req);
   if (!validMonth(month)) throw httpError(400, 'Choose a month in YYYY-MM format');

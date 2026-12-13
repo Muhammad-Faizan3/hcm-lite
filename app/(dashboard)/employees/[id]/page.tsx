@@ -6,19 +6,38 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { useAuth } from '@/components/AuthProvider';
 import { Alert, Empty, Field, Toast, useToast } from '@/components/ui';
 import api, { errMsg } from '@/lib/client/api';
-import type {
-  BankDetails,
-  Company,
-  DeclarationInfo,
-  DocumentKind,
-  EducationLevel,
-  EmergencyContact,
-  EmployeeDocumentMeta,
-  EmployeeRecord,
-  EmploymentProfile,
-  Salary,
-  WorkHistoryRecord,
+import {
+  EMPLOYMENT_STATUS_LABELS,
+  type BankDetails,
+  type Company,
+  type DeclarationInfo,
+  type DocumentKind,
+  type EducationLevel,
+  type EmergencyContact,
+  type EmployeeHistoryRecord,
+  type EmployeeDocumentMeta,
+  type EmployeeRecord,
+  type EmploymentProfile,
+  type EmploymentStatus,
+  type OrganizationData,
+  type PersonLite,
+  type Salary,
+  type WorkHistoryRecord,
 } from '@/lib/client/types';
+
+const EMPLOYMENT_STATUSES = Object.keys(EMPLOYMENT_STATUS_LABELS) as EmploymentStatus[];
+
+const HISTORY_LABELS: Record<string, string> = {
+  profile_update: 'Profile updated',
+  department_transfer: 'Department transfer',
+  designation_change: 'Designation change',
+  promotion: 'Promotion',
+  status_change: 'Status change',
+  manager_change: 'Reporting manager change',
+};
+
+const refId = (value?: { _id?: string } | string | null): string =>
+  value ? (typeof value === 'string' ? value : value._id || '') : '';
 
 const EDUCATION_LABELS: Record<EducationLevel, string> = {
   matric: 'Matric',
@@ -40,6 +59,8 @@ interface FormState {
   phone: string;
   department: string;
   designation: string;
+  manager: string;
+  employmentStatus: EmploymentStatus;
   joinDate: string;
   salary: Salary;
   employment: EmploymentProfile;
@@ -96,6 +117,8 @@ const fromEmployee = (employee: EmployeeRecord): FormState => ({
   phone: employee.phone || '',
   department: employee.department || '',
   designation: employee.designation || '',
+  manager: refId(employee.manager),
+  employmentStatus: employee.employmentStatus || 'active',
   joinDate: dateInput(employee.joinDate),
   salary: { ...employee.salary },
   employment: loadEmployment(employee.employment),
@@ -110,7 +133,9 @@ export default function EmploymentFormPage() {
   const id = params?.id;
   const [employee, setEmployee] = useState<EmployeeRecord | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
-  const [company, setCompany] = useState<Pick<Company, 'name' | 'address'> | null>(null);
+  const [company, setCompany] = useState<Pick<Company, 'name' | 'address' | 'departments'> | null>(null);
+  const [org, setOrg] = useState<OrganizationData>({ departments: [], designations: [] });
+  const [people, setPeople] = useState<PersonLite[]>([]);
   const [documents, setDocuments] = useState<EmployeeDocumentMeta[]>([]);
   const [editing, setEditing] = useState(false);
   const [uploading, setUploading] = useState<DocumentKind | null>(null);
@@ -118,22 +143,26 @@ export default function EmploymentFormPage() {
   const [error, setError] = useState('');
   const [toast, say] = useToast();
 
-  const canEdit = user?.role === 'admin' || user?.role === 'hr';
+  const canEdit = !!user && ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager'].includes(user.role);
   const isSelf = !!user && !!id && String(user._id) === id;
   const canManageDocuments = canEdit || isSelf;
 
   const load = useCallback(async () => {
     if (!id) return;
     try {
-      const [employeeResponse, documentResponse, companyResponse] = await Promise.all([
+      const [employeeResponse, documentResponse, companyResponse, orgResponse, peopleResponse] = await Promise.all([
         api.get<EmployeeRecord>(`/users/${id}`),
         api.get<EmployeeDocumentMeta[]>(`/users/${id}/documents`).catch(() => ({ data: [] as EmployeeDocumentMeta[] })),
         api.get<Company>('/company'),
+        api.get<OrganizationData>('/organization').catch(() => ({ data: { departments: [], designations: [] } })),
+        api.get<PersonLite[]>('/users/directory').catch(() => ({ data: [] as PersonLite[] })),
       ]);
       setEmployee(employeeResponse.data);
       setForm(fromEmployee(employeeResponse.data));
       setDocuments(documentResponse.data);
       setCompany(companyResponse.data);
+      setOrg(orgResponse.data);
+      setPeople(peopleResponse.data);
       setError('');
     } catch (loadError) {
       setError(errMsg(loadError));
@@ -252,6 +281,8 @@ export default function EmploymentFormPage() {
         phone: form.phone,
         department: form.department,
         designation: form.designation,
+        manager: form.manager || undefined,
+        employmentStatus: form.employmentStatus,
         joinDate: form.joinDate || undefined,
         employment: form.employment,
       });
@@ -362,6 +393,26 @@ export default function EmploymentFormPage() {
     label,
     items: documents.filter((document) => document.kind === kind),
   }));
+
+  const departmentNames = Array.from(
+    new Set([
+      ...org.departments.filter((row) => row.active).map((row) => row.name),
+      ...(company?.departments || []),
+    ]),
+  ).sort((a, b) => a.localeCompare(b));
+
+  const designationNames = org.designations
+    .filter((row) => row.active)
+    .filter((row) => {
+      if (!form.department) return true;
+      const owner = typeof row.department === 'object' && row.department ? row.department.name : '';
+      return !owner || owner === form.department;
+    })
+    .map((row) => row.title)
+    .sort((a, b) => a.localeCompare(b));
+
+  const managerChoices = people.filter((person) => person._id !== id);
+  const historyRows: EmployeeHistoryRecord[] = [...(employee.history || [])].reverse();
 
   return (
     <>
@@ -548,9 +599,32 @@ export default function EmploymentFormPage() {
           <section className="form-sec">
             <h2>4. Current Employment Details</h2>
             <div className="fgrid">
-              {input('Position / designation', form.designation, (value) => update({ designation: value }))}
+              <Field label="Position / designation">
+                <input
+                  list="form-designation-options"
+                  value={form.designation}
+                  disabled={!editing}
+                  onChange={(event) => update({ designation: event.target.value })}
+                />
+                <datalist id="form-designation-options">
+                  {designationNames.map((title) => (
+                    <option key={title} value={title} />
+                  ))}
+                </datalist>
+              </Field>
               <Field label="Department">
-                <input value={form.department} disabled={!editing} onChange={(event) => update({ department: event.target.value })} />
+                <select
+                  value={form.department}
+                  disabled={!editing}
+                  onChange={(event) => update({ department: event.target.value })}
+                >
+                  <option value="">Select…</option>
+                  {departmentNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
               </Field>
               {input('Joining date', form.joinDate, (value) => update({ joinDate: value }), { type: 'date' })}
               <Field label="Employment type">
@@ -566,6 +640,34 @@ export default function EmploymentFormPage() {
                   <option value="contract">Contract</option>
                   <option value="temporary">Temporary</option>
                   <option value="internship">Internship</option>
+                </select>
+              </Field>
+              <Field label="Employment status">
+                <select
+                  value={form.employmentStatus}
+                  disabled={!editing}
+                  onChange={(event) => update({ employmentStatus: event.target.value as EmploymentStatus })}
+                >
+                  {EMPLOYMENT_STATUSES.map((value) => (
+                    <option key={value} value={value}>
+                      {EMPLOYMENT_STATUS_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Reporting manager">
+                <select
+                  value={form.manager}
+                  disabled={!editing}
+                  onChange={(event) => update({ manager: event.target.value })}
+                >
+                  <option value="">Not assigned</option>
+                  {managerChoices.map((person) => (
+                    <option key={person._id} value={person._id}>
+                      {person.name}
+                      {person.designation ? ` — ${person.designation}` : ''}
+                    </option>
+                  ))}
                 </select>
               </Field>
               {input('Basic salary', String(form.salary.basic), (value) => update({ salary: { ...form.salary, basic: +value } }), {
@@ -688,6 +790,37 @@ export default function EmploymentFormPage() {
                 <small>Authorised representative</small>
               </div>
             </div>
+          </section>
+
+          <section className="form-sec">
+            <h2>8. Employee History</h2>
+            {historyRows.length === 0 ? (
+              <p className="sub">No changes have been recorded yet.</p>
+            ) : (
+              <ul className="timeline">
+                {historyRows.map((row, index) => (
+                  <li key={`${row.type}-${index}`}>
+                    <b>{HISTORY_LABELS[row.type] || row.type}</b>
+                    <small>
+                      {row.from || row.to ? (
+                        <>
+                          {row.from || '—'} → {row.to || '—'}
+                          {' · '}
+                        </>
+                      ) : null}
+                      {row.createdAt ? new Date(row.createdAt).toLocaleDateString() : ''}
+                      {row.actorName ? ` · by ${row.actorName}` : ''}
+                    </small>
+                    {row.reason && (
+                      <>
+                        <br />
+                        <small>{row.reason}</small>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           {editing && (

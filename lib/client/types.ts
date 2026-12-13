@@ -26,7 +26,83 @@ export interface LeaveBalance {
 
 export type EducationLevel = 'matric' | 'intermediate' | 'graduation';
 export type EmploymentType = 'permanent' | 'contract' | 'temporary' | 'internship';
+export type EmploymentStatus =
+  | 'active'
+  | 'probation'
+  | 'confirmed'
+  | 'notice_period'
+  | 'resigned'
+  | 'terminated';
 export type DocumentKind = 'cnic' | 'photograph' | 'certificates' | 'experience' | 'cv';
+export type HistoryType =
+  | 'profile_update'
+  | 'department_transfer'
+  | 'designation_change'
+  | 'promotion'
+  | 'status_change'
+  | 'manager_change';
+
+export const EMPLOYMENT_STATUS_LABELS: Record<EmploymentStatus, string> = {
+  active: 'Active',
+  probation: 'Probation',
+  confirmed: 'Confirmed',
+  notice_period: 'Notice period',
+  resigned: 'Resigned',
+  terminated: 'Terminated',
+};
+
+export interface EmployeeHistoryRecord {
+  type: HistoryType;
+  from?: string;
+  to?: string;
+  reason?: string;
+  actorName?: string;
+  createdAt?: string;
+}
+
+export interface PersonLite {
+  _id: string;
+  name: string;
+  email?: string;
+  empId?: string;
+  designation?: string;
+  department?: string;
+  role?: Role;
+}
+
+export interface DepartmentRecord {
+  _id: string;
+  name: string;
+  code?: string;
+  branch?: string;
+  active: boolean;
+  head?: PersonLite | string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface DesignationRecord {
+  _id: string;
+  title: string;
+  level?: number;
+  active: boolean;
+  department?: Pick<DepartmentRecord, '_id' | 'name'> | string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface OrganizationData {
+  departments: DepartmentRecord[];
+  designations: DesignationRecord[];
+}
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+}
 
 export interface EducationRecord {
   level: EducationLevel;
@@ -104,6 +180,9 @@ export interface SessionUser {
   salary: Salary;
   leaveBalance: LeaveBalance;
   employment: EmploymentProfile;
+  employmentStatus?: EmploymentStatus;
+  manager?: PersonLite | string | null;
+  history?: EmployeeHistoryRecord[];
 }
 
 export interface Company {

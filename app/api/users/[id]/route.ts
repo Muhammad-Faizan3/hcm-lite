@@ -1,11 +1,29 @@
 import bcrypt from 'bcryptjs';
 import { json, readJson, route, type RouteContext } from '@/lib/api';
-import { isAdminRole, requireRole, requireUser } from '@/lib/auth';
+import { isAdminRole, isHrRole, requireRole, requireUser } from '@/lib/auth';
 import { normalizeEmployment } from '@/lib/employment';
 import { httpError, logAudit } from '@/lib/helpers';
-import { ROLES, User, type EmploymentProfile, type IUser, type Role } from '@/lib/models';
+import {
+  EMPLOYMENT_STATUSES,
+  ROLES,
+  User,
+  type EmploymentProfile,
+  type EmploymentStatus,
+  type IUser,
+  type Role,
+} from '@/lib/models';
 
-const EDITABLE = ['name', 'email', 'department', 'designation', 'phone', 'joinDate', 'role', 'active', 'employmentStatus'] as const;
+const EDITABLE = [
+  'name',
+  'email',
+  'department',
+  'designation',
+  'phone',
+  'joinDate',
+  'role',
+  'active',
+  'employmentStatus',
+] as const;
 
 interface UpdateUserBody {
   name?: string;
@@ -16,10 +34,19 @@ interface UpdateUserBody {
   joinDate?: string;
   role?: Role;
   active?: boolean;
-  employmentStatus?: IUser['employmentStatus'];
+  employmentStatus?: EmploymentStatus;
+  manager?: string;
   reason?: string;
   password?: string;
   employment?: EmploymentProfile;
+}
+
+/** Resolve the raw ObjectId string from an (optionally populated) manager field. */
+function managerId(user: IUser): string {
+  const manager = user.manager;
+  if (!manager) return '';
+  if (typeof manager === 'object' && '_id' in manager) return String(manager._id);
+  return String(manager);
 }
 
 type IdContext = RouteContext<{ id: string }>;
@@ -28,10 +55,10 @@ export const GET = route<{ id: string }>(async (req, ctx: IdContext) => {
   const actor = await requireUser(req);
   const { id } = await ctx.params;
 
-  if (!['admin', 'hr'].includes(actor.role) && String(actor._id) !== id) {
+  if (!isHrRole(actor.role) && String(actor._id) !== id) {
     throw httpError(403, 'You can only view your own profile');
   }
-  const user = await User.findById(id);
+  const user = await User.findById(id).populate('manager', 'name email empId designation department role');
   if (!user) throw httpError(404, 'Employee not found');
   return json(user);
 });
@@ -52,6 +79,9 @@ export const PUT = route<{ id: string }>(async (req, ctx: IdContext) => {
     throw httpError(403, 'Only an admin can assign Admin or HR roles');
   }
   if (body.role && !ROLES.includes(body.role)) throw httpError(400, 'Invalid role');
+  if (body.employmentStatus && !(EMPLOYMENT_STATUSES as readonly string[]).includes(body.employmentStatus)) {
+    throw httpError(400, 'Invalid employment status');
+  }
   if (String(target._id) === String(actor._id) && (body.active === false || (body.role && body.role !== target.role))) {
     throw httpError(400, 'You cannot disable or change the role of your own account');
   }
@@ -63,6 +93,29 @@ export const PUT = route<{ id: string }>(async (req, ctx: IdContext) => {
     }
   }
   const history: IUser['history'] = [];
+  const currentManager = managerId(target);
+
+  if (body.manager !== undefined) {
+    const nextManager = String(body.manager || '').trim();
+    if (nextManager && nextManager === String(target._id)) {
+      throw httpError(400, 'An employee cannot report to themselves');
+    }
+    if (nextManager && nextManager !== currentManager) {
+      const manager = await User.findById(nextManager).select('name active');
+      if (!manager || !manager.active) throw httpError(400, 'Reporting manager not found or inactive');
+      const previous = currentManager ? await User.findById(currentManager).select('name') : null;
+      history.push({
+        type: 'manager_change',
+        from: previous?.name,
+        to: manager.name,
+        reason: body.reason,
+        actorName: actor.name,
+        createdAt: new Date(),
+      });
+    }
+    target.manager = (nextManager || undefined) as IUser['manager'];
+  }
+
   if (body.department !== undefined && body.department !== target.department) {
     history.push({
       type: 'department_transfer',
@@ -103,14 +156,21 @@ export const PUT = route<{ id: string }>(async (req, ctx: IdContext) => {
       createdAt: new Date(),
     });
   }
+  if (body.employment !== undefined) {
+    target.employment = normalizeEmployment(body.employment);
+    history.push({
+      type: 'profile_update',
+      to: 'Employment form updated',
+      reason: body.reason,
+      actorName: actor.name,
+      createdAt: new Date(),
+    });
+  }
+
   Object.assign(target, updates);
   if (body.active === false) target.archivedAt = new Date();
   if (body.active === true) target.archivedAt = undefined;
   if (history.length) target.history = [...(target.history || []), ...history];
-
-  if (body.employment !== undefined) {
-    target.employment = normalizeEmployment(body.employment);
-  }
 
   if (body.password) {
     if (body.password.length < 8) throw httpError(400, 'Password must be at least 8 characters');

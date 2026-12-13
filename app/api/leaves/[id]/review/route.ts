@@ -1,5 +1,5 @@
 import { json, readJson, route, type RouteContext } from '@/lib/api';
-import { requireRole, requireUser } from '@/lib/auth';
+import { isAdminRole, requireRole, requireUser } from '@/lib/auth';
 import { httpError, logAudit, notify } from '@/lib/helpers';
 import { Leave, User } from '@/lib/models';
 
@@ -25,7 +25,7 @@ export const PUT = route<{ id: string }>(async (req, ctx: RouteContext<{ id: str
 
   const owner = await User.findById(leave.user);
   if (!owner) throw httpError(404, 'Employee not found');
-  if (owner.role !== 'employee' && actor.role !== 'admin') {
+  if (owner.role !== 'employee' && !isAdminRole(actor.role)) {
     throw httpError(403, 'Only an admin can review HR or Admin leave requests');
   }
 

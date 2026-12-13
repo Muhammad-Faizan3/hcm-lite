@@ -25,7 +25,7 @@ npm run seed                 # destructive; runs only when NODE_ENV=development
 
 On startup the app removes the obsolete unique attendance index on `employee` left by older schema versions; the current schema enforces uniqueness on `user` and `date`.
 
-Users can create an account from the login page; public signups are restricted to the Employee role. Admin and HR accounts must be created by an administrator.
+Admin and HR accounts are created by an administrator from the Employees page. Employee self-registration is available at `/register` (restricted to the Employee role); the login page intentionally does not link to it in this deployment.
 
 For a new deployment, set `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, and a unique `INITIAL_ADMIN_PASSWORD` of at least 16 characters before the first start. After startup confirms the admin was created, remove these three variables. Never use published demo credentials for real data.
 
@@ -91,6 +91,8 @@ Configure MongoDB Atlas network access so Vercel can reach the cluster. Do not u
 ```
 app/
   (dashboard)/          Authenticated pages (client-side auth gate)
+    employees/          Employee list, filters and the employment form
+    organization/       Department and designation management
   api/**/route.ts       Next.js route handlers (the HTTP API)
   login, register       Public auth pages
   layout.tsx            Root layout
@@ -110,19 +112,22 @@ tests/                  Vitest unit tests
 
 ## Roles and permissions
 
-| Feature | Admin | HR | Employee |
-|---|---|---|---|
-| Company setup, audit log | yes | no | no |
-| Create Admin/HR accounts, deactivate users | yes | no | no |
-| Register and edit employees | yes | employees only | no |
-| Salary structure, run payroll | yes | yes | no |
-| Approve leave | all | employees only | no |
-| Attendance for everyone | yes | yes | own only |
-| Payslip PDFs | any | any | own only |
-| Announcements | post | post | read |
-| AI assistant | org-wide data | org-wide data | own data only |
+Roles: `super_admin`, `admin`, `hr`, `hr_admin`, `hr_manager`, `department_manager`, `team_leader`, `payroll_officer`, `recruiter` and `employee`. The `hr` gate in the API accepts every HR variant (and admins) through the shared helpers in `lib/auth.ts`.
 
-Permissions are enforced on the server (JWT plus role checks); the UI only hides links. Nobody can approve their own leave.
+| Feature | Admin | HR variants | Payroll officer | Employee |
+|---|---|---|---|---|
+| Company setup, audit log | yes | no | no | no |
+| Create Admin/HR accounts, deactivate users | yes | no | no | no |
+| Register and edit employees | yes | employees only | no | no |
+| Departments and designations | yes | yes | no | no |
+| Salary structure, run payroll | yes | yes | yes | no |
+| Approve leave | all | employees only | no | no |
+| Attendance for everyone | yes | yes | no | own only |
+| Payslip PDFs | any | any | any | own only |
+| Announcements | post | post | read | read |
+| AI assistant | org-wide data | org-wide data | org-wide data | own data only |
+
+Permissions are enforced on the server (JWT plus role checks); the UI only hides links. Nobody can approve their own leave. Employees can only open their own employment form and documents.
 
 ## Business rules
 
@@ -136,4 +141,4 @@ Set `ANTHROPIC_API_KEY` to use a hosted LLM (model via `AI_MODEL`). Each questio
 
 ## Tests
 
-`npm test` runs Vitest unit tests for configuration guards, date/payroll logic, and leave-intent parsing.
+`npm test` runs Vitest unit tests for configuration guards, date/payroll logic, leave-intent parsing, employment-form validation and RBAC role helpers.

@@ -9,6 +9,7 @@ import type { Role } from '@/lib/client/types';
 
 const ROUTE_ROLES: Record<string, Role[]> = {
   '/employees': ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager'],
+  '/organization': ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager'],
   '/salary': ['super_admin', 'admin', 'hr', 'hr_admin', 'payroll_officer'],
   '/company': ['super_admin', 'admin'],
   '/audit': ['super_admin', 'admin'],
