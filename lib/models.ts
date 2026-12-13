@@ -63,6 +63,32 @@ export const EMPLOYMENT_STATUSES = [
 ] as const;
 export type EmploymentStatus = (typeof EMPLOYMENT_STATUSES)[number];
 
+export const OPENING_STATUSES = ['draft', 'open', 'paused', 'closed'] as const;
+export type OpeningStatus = (typeof OPENING_STATUSES)[number];
+
+export const CANDIDATE_STAGES = [
+  'applied',
+  'screening',
+  'interview',
+  'offer',
+  'hired',
+  'rejected',
+  'withdrawn',
+] as const;
+export type CandidateStage = (typeof CANDIDATE_STAGES)[number];
+
+export const INTERVIEW_MODES = ['onsite', 'video', 'phone'] as const;
+export type InterviewMode = (typeof INTERVIEW_MODES)[number];
+
+export const INTERVIEW_STATUSES = ['scheduled', 'completed', 'cancelled', 'no_show'] as const;
+export type InterviewStatus = (typeof INTERVIEW_STATUSES)[number];
+
+export const INTERVIEW_RECOMMENDATIONS = ['proceed', 'hold', 'reject'] as const;
+export type InterviewRecommendation = (typeof INTERVIEW_RECOMMENDATIONS)[number];
+
+export const OFFER_STATUSES = ['draft', 'sent', 'accepted', 'declined'] as const;
+export type OfferStatus = (typeof OFFER_STATUSES)[number];
+
 export interface EducationRecord {
   level: EducationLevel;
   institute?: string;
@@ -135,6 +161,20 @@ export interface EmploymentProfile {
   declaration: DeclarationInfo;
 }
 
+export interface IOnboardingTask {
+  key: string;
+  label: string;
+  done: boolean;
+  doneAt?: Date;
+  doneBy?: string;
+}
+
+export interface IOnboarding {
+  startedAt?: Date;
+  completedAt?: Date;
+  tasks: IOnboardingTask[];
+}
+
 export interface IUser {
   empId?: string;
   name: string;
@@ -151,6 +191,7 @@ export interface IUser {
   employment: EmploymentProfile;
   employmentStatus: EmploymentStatus;
   manager?: Types.ObjectId | UserLite;
+  onboarding?: IOnboarding;
   archivedAt?: Date;
   history: EmployeeHistoryRecord[];
   createdAt: Date;
@@ -186,6 +227,89 @@ export interface IDesignation {
   department?: Types.ObjectId | IDepartment;
   level?: number;
   active: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IJobOpening {
+  title: string;
+  department?: string;
+  designation?: string;
+  employmentType?: string;
+  location?: string;
+  openings: number;
+  description?: string;
+  requirements?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  status: OpeningStatus;
+  hiringManager?: Types.ObjectId | UserLite;
+  createdBy?: Types.ObjectId | UserLite;
+  publishedAt?: Date;
+  closedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IStageEvent {
+  stage: CandidateStage;
+  note?: string;
+  actorName?: string;
+  createdAt: Date;
+}
+
+export interface ICandidateOffer {
+  designation?: string;
+  basic: number;
+  allowances: number;
+  deductions: number;
+  joinDate?: string;
+  status: OfferStatus;
+  notes?: string;
+}
+
+export interface ICandidate {
+  opening: Types.ObjectId | IJobOpening;
+  name: string;
+  email: string;
+  phone?: string;
+  source?: string;
+  currentCompany?: string;
+  currentDesignation?: string;
+  experienceYears?: number;
+  expectedSalary?: number;
+  noticePeriod?: string;
+  resumeLink?: string;
+  stage: CandidateStage;
+  rating?: number;
+  notes?: string;
+  rejectionReason?: string;
+  offer?: ICandidateOffer;
+  stageHistory: IStageEvent[];
+  hiredUser?: Types.ObjectId | UserLite;
+  hiredAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IInterviewFeedback {
+  rating?: number;
+  strengths?: string;
+  concerns?: string;
+  recommendation?: InterviewRecommendation;
+  notes?: string;
+}
+
+export interface IInterview {
+  candidate: Types.ObjectId | ICandidate;
+  opening: Types.ObjectId | IJobOpening;
+  round: number;
+  scheduledAt: Date;
+  mode: InterviewMode;
+  interviewer?: Types.ObjectId | UserLite;
+  locationOrLink?: string;
+  status: InterviewStatus;
+  feedback?: IInterviewFeedback;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -389,6 +513,26 @@ const employeeHistorySchema = new Schema(
   { timestamps: { createdAt: true, updatedAt: false } },
 );
 
+const onboardingTaskSchema = new Schema(
+  {
+    key: { type: String, required: true },
+    label: { type: String, required: true },
+    done: { type: Boolean, default: false },
+    doneAt: Date,
+    doneBy: String,
+  },
+  { _id: false },
+);
+
+const onboardingSchema = new Schema(
+  {
+    startedAt: Date,
+    completedAt: Date,
+    tasks: { type: [onboardingTaskSchema], default: [] },
+  },
+  { _id: false },
+);
+
 const userSchema = new Schema(
   {
     empId: String,
@@ -406,6 +550,7 @@ const userSchema = new Schema(
     employment: { type: employmentSchema, default: () => ({}) },
     employmentStatus: { type: String, enum: EMPLOYMENT_STATUSES, default: 'active' },
     manager: ref('User'),
+    onboarding: { type: onboardingSchema },
     archivedAt: Date,
     history: { type: [employeeHistorySchema], default: [] },
   },
@@ -449,6 +594,104 @@ const designationSchema = new Schema(
   { timestamps: true },
 );
 designationSchema.index({ title: 1, department: 1 }, { unique: true });
+
+const jobOpeningSchema = new Schema(
+  {
+    title: { type: String, required: true, trim: true },
+    department: String,
+    designation: String,
+    employmentType: { type: String, enum: EMPLOYMENT_TYPES, default: 'permanent' },
+    location: String,
+    openings: { type: Number, default: 1, min: 1, max: 100 },
+    description: String,
+    requirements: String,
+    salaryMin: { type: Number, min: 0 },
+    salaryMax: { type: Number, min: 0 },
+    status: { type: String, enum: OPENING_STATUSES, default: 'draft' },
+    hiringManager: ref('User'),
+    createdBy: ref('User'),
+    publishedAt: Date,
+    closedAt: Date,
+  },
+  { timestamps: true },
+);
+jobOpeningSchema.index({ status: 1, department: 1 });
+
+const stageEventSchema = new Schema(
+  {
+    stage: { type: String, enum: CANDIDATE_STAGES, required: true },
+    note: String,
+    actorName: String,
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+
+const offerSchema = new Schema(
+  {
+    designation: String,
+    basic: { type: Number, default: 0, min: 0 },
+    allowances: { type: Number, default: 0, min: 0 },
+    deductions: { type: Number, default: 0, min: 0 },
+    joinDate: String,
+    status: { type: String, enum: OFFER_STATUSES, default: 'draft' },
+    notes: String,
+  },
+  { _id: false },
+);
+
+const candidateSchema = new Schema(
+  {
+    opening: { ...ref('JobOpening', true), required: true, index: true },
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    phone: String,
+    source: String,
+    currentCompany: String,
+    currentDesignation: String,
+    experienceYears: { type: Number, default: 0, min: 0, max: 60 },
+    expectedSalary: { type: Number, default: 0, min: 0 },
+    noticePeriod: String,
+    resumeLink: String,
+    stage: { type: String, enum: CANDIDATE_STAGES, default: 'applied' },
+    rating: { type: Number, default: 0, min: 0, max: 5 },
+    notes: String,
+    rejectionReason: String,
+    offer: { type: offerSchema, default: undefined },
+    stageHistory: { type: [stageEventSchema], default: [] },
+    hiredUser: ref('User'),
+    hiredAt: Date,
+  },
+  { timestamps: true },
+);
+candidateSchema.index({ opening: 1, email: 1 }, { unique: true });
+candidateSchema.index({ opening: 1, stage: 1 });
+
+const interviewFeedbackSchema = new Schema(
+  {
+    rating: { type: Number, min: 0, max: 5 },
+    strengths: String,
+    concerns: String,
+    recommendation: { type: String, enum: INTERVIEW_RECOMMENDATIONS },
+    notes: String,
+  },
+  { _id: false },
+);
+
+const interviewSchema = new Schema(
+  {
+    candidate: { ...ref('Candidate', true), required: true, index: true },
+    opening: { ...ref('JobOpening', true), required: true, index: true },
+    round: { type: Number, default: 1, min: 1, max: 10 },
+    scheduledAt: { type: Date, required: true },
+    mode: { type: String, enum: INTERVIEW_MODES, default: 'onsite' },
+    interviewer: ref('User'),
+    locationOrLink: String,
+    status: { type: String, enum: INTERVIEW_STATUSES, default: 'scheduled' },
+    feedback: { type: interviewFeedbackSchema },
+  },
+  { timestamps: true },
+);
+interviewSchema.index({ candidate: 1, scheduledAt: 1 });
 
 const attendanceSchema = new Schema(
   {
@@ -547,6 +790,12 @@ export const Department: Model<IDepartment> =
   (models.Department as Model<IDepartment>) || model<IDepartment>('Department', departmentSchema);
 export const Designation: Model<IDesignation> =
   (models.Designation as Model<IDesignation>) || model<IDesignation>('Designation', designationSchema);
+export const JobOpening: Model<IJobOpening> =
+  (models.JobOpening as Model<IJobOpening>) || model<IJobOpening>('JobOpening', jobOpeningSchema);
+export const Candidate: Model<ICandidate> =
+  (models.Candidate as Model<ICandidate>) || model<ICandidate>('Candidate', candidateSchema);
+export const Interview: Model<IInterview> =
+  (models.Interview as Model<IInterview>) || model<IInterview>('Interview', interviewSchema);
 export const Attendance: Model<IAttendance> =
   (models.Attendance as Model<IAttendance>) || model<IAttendance>('Attendance', attendanceSchema);
 export const Leave: Model<ILeave> = (models.Leave as Model<ILeave>) || model<ILeave>('Leave', leaveSchema);

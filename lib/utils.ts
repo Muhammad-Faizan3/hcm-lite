@@ -7,8 +7,12 @@ export const parseYmd = (s: string): Date => {
   return new Date(y, m - 1, d);
 };
 
-export const isYmd = (s: unknown): s is string =>
-  typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parseYmd(s).getTime());
+export const isYmd = (s: unknown): s is string => {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const date = parseYmd(s);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+};
 
 // Count Mon-Fri days between two YYYY-MM-DD strings (inclusive)
 export function weekdaysBetween(from: string, to: string): number {

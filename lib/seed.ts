@@ -3,8 +3,11 @@ import {
   Announcement,
   Attendance,
   AuditLog,
+  Candidate,
   Company,
   EmployeeDocument,
+  Interview,
+  JobOpening,
   Leave,
   Notification,
   Payroll,
@@ -12,6 +15,7 @@ import {
   type EmploymentProfile,
   type IUser,
 } from './models';
+import { defaultOnboardingTasks } from './recruitment';
 import { computeNet, weekdaysBetween, ymd } from './utils';
 
 interface SeedOptions {
@@ -29,6 +33,9 @@ export async function seed({ reset = false }: SeedOptions = {}): Promise<boolean
     await Notification.deleteMany({});
     await AuditLog.deleteMany({});
     await EmployeeDocument.deleteMany({});
+    await JobOpening.deleteMany({});
+    await Candidate.deleteMany({});
+    await Interview.deleteMany({});
   }
   if (await User.countDocuments()) return false;
 
@@ -272,6 +279,187 @@ export async function seed({ reset = false }: SeedOptions = {}): Promise<boolean
       message: `Your payslip for ${month} is ready.`,
       link: '/payroll',
     })),
+  );
+
+  // recruitment demo: one open opening with candidates at different stages
+  const opening = await JobOpening.create({
+    title: 'Senior Software Engineer',
+    department: 'Engineering',
+    designation: 'Senior Software Engineer',
+    employmentType: 'permanent',
+    location: 'Karachi (hybrid)',
+    openings: 2,
+    description:
+      'Build and maintain our HR platform across the Next.js frontend and Node.js APIs. You will own features end to end and mentor junior engineers.',
+    requirements:
+      '5+ years of JavaScript/TypeScript experience, strong React and Node.js skills, and experience with MongoDB. HR or payroll domain experience is a plus.',
+    salaryMin: 180000,
+    salaryMax: 260000,
+    status: 'open',
+    hiringManager: hr._id,
+    createdBy: admin._id,
+    publishedAt: new Date(),
+  });
+
+  const stageEvent = (stage: string, note: string) => ({
+    stage,
+    note,
+    actorName: hr.name,
+    createdAt: new Date(),
+  });
+
+  const candidates = await Candidate.insertMany([
+    {
+      opening: opening._id,
+      name: 'Ali Raza',
+      email: 'ali.raza@example.com',
+      phone: '+92 300 1111111',
+      source: 'LinkedIn',
+      currentCompany: 'NetSol Technologies',
+      currentDesignation: 'Software Engineer',
+      experienceYears: 4,
+      expectedSalary: 200000,
+      noticePeriod: '1 month',
+      stage: 'applied',
+      stageHistory: [stageEvent('applied', 'Application received')],
+    },
+    {
+      opening: opening._id,
+      name: 'Nida Shah',
+      email: 'nida.shah@example.com',
+      phone: '+92 301 2222222',
+      source: 'Employee referral',
+      currentCompany: 'Systems Limited',
+      currentDesignation: 'Senior Analyst',
+      experienceYears: 6,
+      expectedSalary: 240000,
+      noticePeriod: '2 months',
+      stage: 'screening',
+      stageHistory: [
+        stageEvent('applied', 'Application received'),
+        stageEvent('screening', 'Profile matches the opening'),
+      ],
+    },
+    {
+      opening: opening._id,
+      name: 'Omar Farooq',
+      email: 'omar.farooq@example.com',
+      phone: '+92 302 3333333',
+      source: 'Company website',
+      currentCompany: '10Pearls',
+      currentDesignation: 'Senior Software Engineer',
+      experienceYears: 7,
+      expectedSalary: 250000,
+      noticePeriod: '1 month',
+      stage: 'interview',
+      rating: 4,
+      stageHistory: [
+        stageEvent('applied', 'Application received'),
+        stageEvent('screening', 'Profile matches the opening'),
+        stageEvent('interview', 'Technical round scheduled'),
+      ],
+    },
+    {
+      opening: opening._id,
+      name: 'Zara Iqbal',
+      email: 'zara.iqbal@example.com',
+      phone: '+92 303 4444444',
+      source: 'Recruiter outreach',
+      currentCompany: 'Arbisoft',
+      currentDesignation: 'Senior Software Engineer',
+      experienceYears: 8,
+      expectedSalary: 260000,
+      noticePeriod: '1 month',
+      stage: 'offer',
+      rating: 5,
+      offer: {
+        designation: 'Senior Software Engineer',
+        basic: 230000,
+        allowances: 35000,
+        deductions: 18000,
+        joinDate: day(30),
+        status: 'sent',
+        notes: 'Offer sent by email; awaiting acceptance.',
+      },
+      stageHistory: [
+        stageEvent('applied', 'Application received'),
+        stageEvent('screening', 'Profile matches the opening'),
+        stageEvent('interview', 'Technical round completed'),
+        stageEvent('offer', 'Offer sent to candidate'),
+      ],
+    },
+    {
+      opening: opening._id,
+      name: 'Bilal Hussain',
+      email: 'bilal.hussain@example.com',
+      phone: '+92 304 5555555',
+      source: 'LinkedIn',
+      currentCompany: 'Freelance',
+      currentDesignation: 'Web Developer',
+      experienceYears: 2,
+      expectedSalary: 150000,
+      stage: 'rejected',
+      rejectionReason: 'Not enough experience for a senior role',
+      stageHistory: [
+        stageEvent('applied', 'Application received'),
+        stageEvent('rejected', 'Not enough experience for a senior role'),
+      ],
+    },
+  ]);
+
+  const byEmail = (email: string) => candidates.find((candidate) => candidate.email === email)!;
+  const soon = new Date();
+  soon.setDate(soon.getDate() + 3);
+  soon.setHours(11, 0, 0, 0);
+  const earlier = new Date();
+  earlier.setDate(earlier.getDate() - 4);
+  earlier.setHours(15, 0, 0, 0);
+
+  await Interview.insertMany([
+    {
+      candidate: byEmail('omar.farooq@example.com')._id,
+      opening: opening._id,
+      round: 1,
+      scheduledAt: soon,
+      mode: 'video',
+      interviewer: hr._id,
+      locationOrLink: 'https://meet.example.com/omar-round-1',
+      status: 'scheduled',
+    },
+    {
+      candidate: byEmail('zara.iqbal@example.com')._id,
+      opening: opening._id,
+      round: 1,
+      scheduledAt: earlier,
+      mode: 'onsite',
+      interviewer: admin._id,
+      locationOrLink: 'Conference room B',
+      status: 'completed',
+      feedback: {
+        rating: 5,
+        strengths: 'Strong TypeScript, system design and mentoring experience.',
+        concerns: 'Wants a hybrid schedule, which we can support.',
+        recommendation: 'proceed',
+        notes: 'Recommended to proceed with the offer.',
+      },
+    },
+  ]);
+
+  // an in-progress onboarding checklist so the employee view has demo data
+  const onboardingTasks = defaultOnboardingTasks();
+  onboardingTasks.slice(0, 3).forEach((task) => {
+    task.done = true;
+    task.doneAt = new Date();
+    task.doneBy = hr.name;
+  });
+  await User.updateOne(
+    { _id: sara._id },
+    {
+      onboarding: {
+        startedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+        tasks: onboardingTasks,
+      },
+    },
   );
 
   return true;

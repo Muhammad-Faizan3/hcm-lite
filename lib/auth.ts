@@ -84,3 +84,11 @@ export function isPayrollRole(role: Role): boolean {
 export function canApproveLeaves(role: Role): boolean {
   return isHrRole(role);
 }
+
+export function canManageRecruitment(role: Role): boolean {
+  return isHrRole(role) || role === 'recruiter';
+}
+
+export function canManageOnboarding(role: Role): boolean {
+  return isHrRole(role);
+}

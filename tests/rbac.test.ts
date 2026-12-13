@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   canApproveLeaves,
   canManageEmployees,
+  canManageOnboarding,
   canManageOrganization,
   canManagePayroll,
+  canManageRecruitment,
   canViewPayroll,
   isAdminRole,
   isHrRole,
@@ -58,6 +60,24 @@ describe('role helpers', () => {
     expect(canApproveLeaves('admin')).toBe(true);
     expect(canApproveLeaves('department_manager')).toBe(false);
     expect(canApproveLeaves('team_leader')).toBe(false);
+  });
+
+  it('grants recruitment to HR/admin and recruiters only', () => {
+    for (const role of ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'recruiter'] as const) {
+      expect(canManageRecruitment(role)).toBe(true);
+    }
+    for (const role of ['department_manager', 'team_leader', 'payroll_officer', 'employee'] as const) {
+      expect(canManageRecruitment(role)).toBe(false);
+    }
+  });
+
+  it('grants onboarding management to HR/admin only', () => {
+    for (const role of ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager'] as const) {
+      expect(canManageOnboarding(role)).toBe(true);
+    }
+    for (const role of ['department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee'] as const) {
+      expect(canManageOnboarding(role)).toBe(false);
+    }
   });
 });
 

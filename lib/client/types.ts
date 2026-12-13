@@ -322,3 +322,226 @@ export interface AuthResponse {
   token: string;
   user: SessionUser;
 }
+
+export type OpeningStatus = 'draft' | 'open' | 'paused' | 'closed';
+export type CandidateStage =
+  | 'applied'
+  | 'screening'
+  | 'interview'
+  | 'offer'
+  | 'hired'
+  | 'rejected'
+  | 'withdrawn';
+export type InterviewMode = 'onsite' | 'video' | 'phone';
+export type InterviewStatus = 'scheduled' | 'completed' | 'cancelled' | 'no_show';
+export type InterviewRecommendation = 'proceed' | 'hold' | 'reject';
+export type OfferStatus = 'draft' | 'sent' | 'accepted' | 'declined';
+
+export const OPENING_STATUS_LABELS: Record<OpeningStatus, string> = {
+  draft: 'Draft',
+  open: 'Open',
+  paused: 'Paused',
+  closed: 'Closed',
+};
+
+export const CANDIDATE_STAGE_LABELS: Record<CandidateStage, string> = {
+  applied: 'Applied',
+  screening: 'Screening',
+  interview: 'Interview',
+  offer: 'Offer',
+  hired: 'Hired',
+  rejected: 'Rejected',
+  withdrawn: 'Withdrawn',
+};
+
+export const INTERVIEW_MODE_LABELS: Record<InterviewMode, string> = {
+  onsite: 'On-site',
+  video: 'Video call',
+  phone: 'Phone',
+};
+
+export const INTERVIEW_STATUS_LABELS: Record<InterviewStatus, string> = {
+  scheduled: 'Scheduled',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+  no_show: 'No show',
+};
+
+export const INTERVIEW_RECOMMENDATION_LABELS: Record<InterviewRecommendation, string> = {
+  proceed: 'Proceed to next round',
+  hold: 'Hold',
+  reject: 'Reject',
+};
+
+export const OFFER_STATUS_LABELS: Record<OfferStatus, string> = {
+  draft: 'Draft',
+  sent: 'Sent',
+  accepted: 'Accepted',
+  declined: 'Declined',
+};
+
+export interface JobOpeningRecord {
+  _id: string;
+  title: string;
+  department?: string;
+  designation?: string;
+  employmentType?: EmploymentType;
+  location?: string;
+  openings: number;
+  description?: string;
+  requirements?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  status: OpeningStatus;
+  hiringManager?: PersonLite | string | null;
+  createdBy?: PersonLite | string | null;
+  publishedAt?: string;
+  closedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  candidateCount?: number;
+  hiredCount?: number;
+}
+
+export interface StageEventRecord {
+  stage: CandidateStage;
+  note?: string;
+  actorName?: string;
+  createdAt?: string;
+}
+
+export interface CandidateOfferRecord {
+  designation?: string;
+  basic: number;
+  allowances: number;
+  deductions: number;
+  joinDate?: string;
+  status: OfferStatus;
+  notes?: string;
+}
+
+export interface CandidateRecord {
+  _id: string;
+  opening:
+    | string
+    | Pick<
+        JobOpeningRecord,
+        '_id' | 'title' | 'department' | 'designation' | 'status' | 'openings' | 'salaryMin' | 'salaryMax' | 'hiringManager'
+      >;
+  name: string;
+  email: string;
+  phone?: string;
+  source?: string;
+  currentCompany?: string;
+  currentDesignation?: string;
+  experienceYears?: number;
+  expectedSalary?: number;
+  noticePeriod?: string;
+  resumeLink?: string;
+  stage: CandidateStage;
+  rating?: number;
+  notes?: string;
+  rejectionReason?: string;
+  offer?: CandidateOfferRecord;
+  stageHistory?: StageEventRecord[];
+  hiredUser?: PersonLite | string | null;
+  hiredAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface InterviewFeedbackRecord {
+  rating?: number;
+  strengths?: string;
+  concerns?: string;
+  recommendation?: InterviewRecommendation;
+  notes?: string;
+}
+
+export interface InterviewRecord {
+  _id: string;
+  candidate: string | Pick<CandidateRecord, '_id' | 'name' | 'stage'>;
+  opening: string | Pick<JobOpeningRecord, '_id' | 'title'>;
+  round: number;
+  scheduledAt: string;
+  mode: InterviewMode;
+  interviewer?: PersonLite | string | null;
+  locationOrLink?: string;
+  status: InterviewStatus;
+  feedback?: InterviewFeedbackRecord;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface RecruitmentSummary {
+  openOpenings: number;
+  candidates: number;
+  inInterview: number;
+  offers: number;
+  hired: number;
+}
+
+export interface OpeningsData {
+  items: JobOpeningRecord[];
+  summary: RecruitmentSummary;
+}
+
+export interface OpeningDetailData {
+  opening: JobOpeningRecord;
+  candidates: CandidateRecord[];
+  interviews: InterviewRecord[];
+}
+
+export interface CandidateDetailData {
+  candidate: CandidateRecord;
+  interviews: InterviewRecord[];
+}
+
+export interface OnboardingTaskRecord {
+  key: string;
+  label: string;
+  done: boolean;
+  doneAt?: string;
+  doneBy?: string;
+}
+
+export interface OnboardingRecord {
+  startedAt?: string;
+  completedAt?: string;
+  tasks: OnboardingTaskRecord[];
+}
+
+export interface OnboardingProgress {
+  total: number;
+  done: number;
+  percent: number;
+}
+
+export interface OnboardingItem {
+  user: {
+    _id: string;
+    name: string;
+    email?: string;
+    empId?: string;
+    department?: string;
+    designation?: string;
+    joinDate?: string;
+    employmentStatus?: EmploymentStatus;
+    manager?: PersonLite | string | null;
+  };
+  onboarding: OnboardingRecord;
+  progress: OnboardingProgress;
+}
+
+export interface OnboardingData {
+  scope: 'team' | 'self';
+  items: OnboardingItem[];
+  summary: {
+    employees: number;
+    completed: number;
+    inProgress: number;
+    notStarted: number;
+    tasksDone: number;
+    tasksTotal: number;
+  };
+}

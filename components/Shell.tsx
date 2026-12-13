@@ -16,6 +16,8 @@ const NAV: Array<[string, string, Role[]]> = [
   ['/announcements', 'Announcements', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee']],
   ['--', 'Management', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'recruiter']],
   ['/employees', 'Employees', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager']],
+  ['/recruitment', 'Recruitment', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'recruiter']],
+  ['/onboarding', 'Onboarding', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'recruiter', 'employee']],
   ['/organization', 'Organization', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager']],
   ['/salary', 'Salary structure', ['super_admin', 'admin', 'hr', 'hr_admin', 'payroll_officer']],
   ['--', 'Admin', ['super_admin', 'admin']],
@@ -47,6 +49,8 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   if (!user) return null;
   const items = NAV.filter((item) => item[2].includes(user.role));
+  const isActive = (to: string): boolean =>
+    to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
 
   return (
     <div className="app">
@@ -59,7 +63,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             to === '--' ? (
               <small key={label}>{label}</small>
             ) : (
-              <Link key={to} href={to} className={pathname === to ? 'active' : undefined}>
+              <Link key={to} href={to} className={isActive(to) ? 'active' : undefined}>
                 {label}
               </Link>
             ),
