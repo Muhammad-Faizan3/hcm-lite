@@ -1,0 +1,65 @@
+import jwt, { type SignOptions } from 'jsonwebtoken';
+import type { HydratedDocument } from 'mongoose';
+import type { NextRequest } from 'next/server';
+import { httpError } from './helpers';
+import { User, type IUser, type Role } from './models';
+
+export type AuthUser = HydratedDocument<IUser>;
+
+export function signToken(user: { _id: unknown }): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('JWT_SECRET must be configured.');
+  const options: SignOptions = { expiresIn: '8h' };
+  return jwt.sign({ id: String(user._id) }, secret, options);
+}
+
+export async function requireUser(req: NextRequest): Promise<AuthUser> {
+  const header = req.headers.get('authorization') || '';
+  if (!header.startsWith('Bearer ')) throw httpError(401, 'Not authenticated');
+
+  let payload: jwt.JwtPayload;
+  try {
+    const secret = process.env.JWT_SECRET;
+    if (!secret) throw new Error('JWT_SECRET must be configured.');
+    payload = jwt.verify(header.slice(7), secret) as jwt.JwtPayload;
+  } catch {
+    throw httpError(401, 'Session expired, please log in again');
+  }
+
+  const user = await User.findById(payload.id);
+  if (!user || !user.active) throw httpError(401, 'Account not found or disabled');
+  return user;
+}
+
+export function requireRole(user: AuthUser, ...roles: Role[]): void {
+  if (roles.includes(user.role)) return;
+  if (roles.includes('admin') && isAdminRole(user.role)) return;
+  if (roles.includes('hr') && isHrRole(user.role)) return;
+  throw httpError(403, 'You do not have permission to do this');
+}
+
+export function hasRole(user: AuthUser, roles: readonly Role[]): boolean {
+  return roles.includes(user.role);
+}
+
+export function isAdminRole(role: Role): boolean {
+  return role === 'super_admin' || role === 'admin';
+}
+
+export function isHrRole(role: Role): boolean {
+  return (
+    role === 'super_admin' ||
+    role === 'admin' ||
+    role === 'hr' ||
+    role === 'hr_admin' ||
+    role === 'hr_manager'
+  );
+}
+
+export function canManageEmployees(role: Role): boolean {
+  return isAdminRole(role) || isHrRole(role);
+}
+
+export function canManagePayroll(role: Role): boolean {
+  return isAdminRole(role) || isHrRole(role) || role === 'payroll_officer';
+}

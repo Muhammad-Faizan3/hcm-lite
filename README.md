@@ -1,28 +1,44 @@
 # HCM Lite
 
-Human Capital Management Lite: employees, attendance, leave, salary, payroll, payslip PDFs, announcements, notifications, audit log and an AI assistant. Stack: MongoDB, Express, React (Vite), Node.
+Human Capital Management Lite: employees, attendance, leave, salary, payroll, payslip PDFs, announcements, notifications, audit log and an AI assistant. Stack: **Next.js (App Router) + TypeScript**, MongoDB with Mongoose, and a React 19 client. The API and UI are served by one Next.js application.
 
 ## Run locally
 
-Requirements: Node 18+ and a MongoDB (local, or a free MongoDB Atlas cluster).
+Requirements: Node 18+ and MongoDB (local, or a free MongoDB Atlas cluster).
 
 ```bash
 # 1. Configure
-cp server/.env.example server/.env      # set MONGO_URI and a random JWT_SECRET of at least 32 characters
+cp .env.example .env.local   # set MONGO_URI and a random JWT_SECRET of at least 32 characters
 
-# 2. Install and build everything (frontend is served by the backend)
-npm run build
+# 2. Install
+npm install
 
-# 3. Start
-npm start                               # http://localhost:5000
+# 3. Start the app
+npm run dev                  # http://localhost:3000
 ```
 
-In development (`NODE_ENV=development`), an empty database is seeded with demo data unless `AUTO_SEED=false`. Demo accounts and passwords are for local development only. To wipe and re-seed a development database: `npm run seed`; this destructive command runs only when `NODE_ENV=development`.
-On startup, the backend removes the obsolete unique attendance index on `employee` left by older schema versions; the current schema enforces uniqueness on `user` and `date`.
-Users can create an account from the login page; public signups are restricted to the Employee role. Admin and HR accounts must be created by an administrator.
-For a new deployment, set `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, and a unique `INITIAL_ADMIN_PASSWORD` of at least 16 characters before the first start. After startup confirms the admin was created, remove these three variables from the deployment configuration. Never use published demo credentials for real data.
+In development (`NODE_ENV=development`), an empty database is seeded with demo data unless `AUTO_SEED=false`. Demo accounts and passwords are for local development only. To wipe and re-seed a development database:
 
-Development mode with hot reload: run `npm --prefix server install`, `npm --prefix client install`, then `npm run dev:server` and `npm run dev:client` (open http://localhost:5173).
+```bash
+npm run seed                 # destructive; runs only when NODE_ENV=development
+```
+
+On startup the app removes the obsolete unique attendance index on `employee` left by older schema versions; the current schema enforces uniqueness on `user` and `date`.
+
+Users can create an account from the login page; public signups are restricted to the Employee role. Admin and HR accounts must be created by an administrator.
+
+For a new deployment, set `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, and a unique `INITIAL_ADMIN_PASSWORD` of at least 16 characters before the first start. After startup confirms the admin was created, remove these three variables. Never use published demo credentials for real data.
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start Next.js in development with hot reload |
+| `npm run build` | Create a production build |
+| `npm start` | Serve the production build |
+| `npm run typecheck` | Run `tsc --noEmit` |
+| `npm test` | Run the Vitest unit tests |
+| `npm run seed` | Reset and seed a development database |
 
 ## Demo logins (development only)
 
@@ -34,30 +50,63 @@ Development mode with hot reload: run `npm --prefix server install`, `npm --pref
 
 Other employees: hamza@, fatima@, usman@hcm.com (same password as Sara). Change passwords before any real use.
 
-## Deploy (single service, simplest for judges)
+## Public read-only demo
 
-1. Create a free MongoDB Atlas cluster, allow access from anywhere, copy the connection string.
-2. Push this folder to GitHub, then create a **Web Service** on Render (or Railway):
-   - Build command: `npm run build`
-   - Start command: `npm start`
-   - Environment variables: `MONGO_URI`, `JWT_SECRET` (unique random string, at least 32 characters), `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD` (unique random string, at least 16 characters), `ANTHROPIC_API_KEY` (optional), `NODE_ENV=production`, `TZ=Asia/Karachi`
-3. After the first successful startup creates the initial administrator, remove `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, and `INITIAL_ADMIN_PASSWORD` from the deployment configuration. Production never auto-seeds demo accounts.
+To show demo logins on a public deployment, use a separate demo deployment and MongoDB database. Set:
 
-Separate hosting (frontend on Vercel, backend on Render) also works: set `VITE_API_URL=https://<backend>/api` when building the client.
+- `DEMO_MODE=true`
+- `DEMO_MONGO_URI` to a dedicated demo database (prefer a MongoDB user restricted to that database)
+- a unique `JWT_SECRET`
+- `NEXT_PUBLIC_DEMO_MODE=true` at build time to show demo login buttons and hide the registration link
 
-## Deploy frontend and API together on Vercel
+Do not point the demo deployment at the production database. If `MONGO_URI` is also configured, startup rejects it when it identifies the same host and database as `DEMO_MONGO_URI`.
 
-The repository includes a Vercel serverless API entry point. Import the repository into Vercel with the project root set to the repository root; `vercel.json` installs the server/client dependencies, builds the Vite frontend, routes `/api/*` to the Express API function, and serves the client for other paths.
+On first startup, an empty demo database is seeded with the demo accounts above. In demo mode, only login and read requests are allowed; other API writes are rejected by `middleware.ts`. Demo credentials are public and must never be used with real company data.
 
-Before the first production deployment, add these server environment variables in Vercel Project Settings (do not commit them or paste them into source files):
+## Deploy
 
-- `MONGO_URI`: MongoDB Atlas connection string for a dedicated application database user with only the required database permissions.
+### Vercel (recommended)
+
+Import the repository into Vercel. Next.js is detected automatically, so no `vercel.json` is required: `npm install` then `npm run build`, with `app/api/**/route.ts` deployed as serverless functions.
+
+Add these environment variables in Vercel Project Settings (never commit secrets):
+
+- `MONGO_URI`: MongoDB Atlas connection string for a dedicated application database user.
 - `JWT_SECRET`: unique cryptographically random value with at least 32 characters.
-- `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`: one-time admin bootstrap values; password must be at least 16 characters. Remove these three variables after the first successful API request creates the administrator.
+- `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`: one-time admin bootstrap values; password at least 16 characters. Remove these after the first successful request creates the administrator.
 - `NODE_ENV=production`
-- `ANTHROPIC_API_KEY` is optional.
+- `ANTHROPIC_API_KEY` (optional)
+- `NEXT_PUBLIC_DEMO_MODE=true` only for the public demo build.
 
-Configure MongoDB Atlas network access so Vercel can reach the cluster. Do not use local MongoDB addresses. Production demo seeding is disabled. Keep Vercel environment values private; never add `.env` files to Git.
+Configure MongoDB Atlas network access so Vercel can reach the cluster. Do not use local MongoDB addresses.
+
+### Render / Railway (single web service)
+
+- Build command: `npm install && npm run build`
+- Start command: `npm start`
+- Add the same environment variables as above. Production never auto-seeds demo accounts.
+
+## Project structure
+
+```
+app/
+  (dashboard)/          Authenticated pages (client-side auth gate)
+  api/**/route.ts       Next.js route handlers (the HTTP API)
+  login, register       Public auth pages
+  layout.tsx            Root layout
+  globals.css           Shared styles
+components/             AuthProvider, Shell, ChatWidget and UI primitives
+lib/
+  models.ts             Mongoose schemas and TypeScript interfaces
+  db.ts                 Cached database connection
+  auth.ts, api.ts       JWT auth, request helpers and error handling
+  config.ts             Environment validation and demo-mode rules
+  services/             Dashboard aggregation and AI assistant
+  seed.ts               Demo data
+middleware.ts           Public demo read-only API guard
+scripts/seed.ts         Development seed runner
+tests/                  Vitest unit tests
+```
 
 ## Roles and permissions
 
@@ -73,7 +122,7 @@ Configure MongoDB Atlas network access so Vercel can reach the cluster. Do not u
 | Announcements | post | post | read |
 | AI assistant | org-wide data | org-wide data | own data only |
 
-Permissions are enforced on the server (JWT plus role middleware); the UI only hides links. Nobody can approve their own leave.
+Permissions are enforced on the server (JWT plus role checks); the UI only hides links. Nobody can approve their own leave.
 
 ## Business rules
 
@@ -83,8 +132,8 @@ Permissions are enforced on the server (JWT plus role middleware); the UI only h
 
 ## AI assistant
 
-Set `ANTHROPIC_API_KEY` to use a hosted LLM (model via `AI_MODEL`). Each question is answered from a context built from live database records, filtered by the caller's role, plus the HR policy text in `server/src/services/ai.js`. It also summarizes dashboards and turns messages such as "I need sick leave tomorrow" into a pre-filled leave form that the user reviews before submitting. Without a key the assistant falls back to a basic rule-based mode.
+Set `ANTHROPIC_API_KEY` to use a hosted LLM (model via `AI_MODEL`). Each question is answered from a context built from live database records, filtered by the caller's role, plus the HR policy text in `lib/services/ai.ts`. It also summarizes dashboards and turns messages such as "I need sick leave tomorrow" into a pre-filled leave form that the user reviews before submitting. Without a key the assistant falls back to a basic rule-based mode.
 
 ## Tests
 
-`npm test` runs unit tests for date, payroll and parsing logic.
+`npm test` runs Vitest unit tests for configuration guards, date/payroll logic, and leave-intent parsing.
