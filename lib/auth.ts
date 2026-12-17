@@ -92,3 +92,15 @@ export function canManageRecruitment(role: Role): boolean {
 export function canManageOnboarding(role: Role): boolean {
   return isHrRole(role);
 }
+
+export function canManagePerformance(role: Role): boolean {
+  return isHrRole(role);
+}
+
+/**
+ * Performance reviewers include HR/admin plus people managers. Managers can
+ * only see and review their own direct reports (enforced by the API routes).
+ */
+export function canReviewPerformance(role: Role): boolean {
+  return canManagePerformance(role) || role === 'department_manager' || role === 'team_leader';
+}

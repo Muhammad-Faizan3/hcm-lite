@@ -11,6 +11,9 @@ import {
   Leave,
   Notification,
   Payroll,
+  PerformanceGoal,
+  PerformanceReview,
+  ReviewCycle,
   User,
   type EmploymentProfile,
   type IUser,
@@ -36,6 +39,9 @@ export async function seed({ reset = false }: SeedOptions = {}): Promise<boolean
     await JobOpening.deleteMany({});
     await Candidate.deleteMany({});
     await Interview.deleteMany({});
+    await PerformanceReview.deleteMany({});
+    await PerformanceGoal.deleteMany({});
+    await ReviewCycle.deleteMany({});
   }
   if (await User.countDocuments()) return false;
 
@@ -461,6 +467,218 @@ export async function seed({ reset = false }: SeedOptions = {}): Promise<boolean
       },
     },
   );
+
+  // performance demo: reporting lines, an active cycle with goals/reviews and a closed cycle for history
+  await User.updateMany(
+    { _id: { $in: [sara._id, hamza._id, fatima._id, usman._id] } },
+    { manager: hr._id },
+  );
+
+  const thisYear = new Date().getFullYear();
+  const lastYear = thisYear - 1;
+  const cycle = await ReviewCycle.create({
+    name: `${thisYear} Annual Performance Review`,
+    type: 'annual',
+    startDate: `${thisYear}-01-01`,
+    endDate: `${thisYear}-12-31`,
+    selfReviewDue: `${thisYear}-11-30`,
+    managerReviewDue: `${thisYear}-12-15`,
+    status: 'active',
+    description:
+      'Annual goal setting, self assessment and manager review. Ratings are on a 1–5 scale.',
+    createdBy: hr._id,
+    launchedAt: new Date(),
+  });
+  const pastCycle = await ReviewCycle.create({
+    name: `${lastYear} Annual Performance Review`,
+    type: 'annual',
+    startDate: `${lastYear}-01-01`,
+    endDate: `${lastYear}-12-31`,
+    selfReviewDue: `${lastYear}-11-30`,
+    managerReviewDue: `${lastYear}-12-15`,
+    status: 'closed',
+    description: 'Previous year appraisal history.',
+    createdBy: hr._id,
+    launchedAt: new Date(`${lastYear}-01-05T09:00:00Z`),
+    closedAt: new Date(`${lastYear}-12-28T09:00:00Z`),
+  });
+
+  await PerformanceGoal.insertMany([
+    {
+      employee: sara._id,
+      cycle: cycle._id,
+      title: 'Ship performance management module',
+      description: 'Deliver goals, review cycles and self/manager reviews to production.',
+      category: 'project',
+      priority: 'high',
+      weight: 35,
+      target: 'Production release approved by HR',
+      progress: 70,
+      status: 'in_progress',
+      dueDate: day(20),
+      createdBy: hr._id,
+    },
+    {
+      employee: sara._id,
+      cycle: cycle._id,
+      title: 'Improve API response times',
+      description: 'Bring p95 latency on core endpoints below 300 ms.',
+      category: 'kpi',
+      priority: 'high',
+      weight: 25,
+      target: 'p95 under 300 ms',
+      progress: 35,
+      status: 'in_progress',
+      dueDate: day(-10),
+      createdBy: hr._id,
+    },
+    {
+      employee: sara._id,
+      cycle: cycle._id,
+      title: 'Complete advanced TypeScript certification',
+      category: 'development',
+      priority: 'medium',
+      weight: 15,
+      target: 'Certificate uploaded to HR',
+      progress: 100,
+      status: 'completed',
+      dueDate: day(-20),
+      completedAt: new Date(),
+      createdBy: sara._id,
+    },
+    {
+      employee: sara._id,
+      title: 'Legacy reporting revamp',
+      category: 'project',
+      priority: 'low',
+      weight: 5,
+      progress: 10,
+      status: 'cancelled',
+      createdBy: hr._id,
+    },
+    {
+      employee: hamza._id,
+      cycle: cycle._id,
+      title: 'Automate the regression suite',
+      description: 'Cover critical payroll and attendance flows with end-to-end tests.',
+      category: 'project',
+      priority: 'high',
+      weight: 30,
+      target: '80% critical-path coverage',
+      progress: 55,
+      status: 'in_progress',
+      dueDate: day(5),
+      createdBy: hr._id,
+    },
+    {
+      employee: fatima._id,
+      cycle: cycle._id,
+      title: 'Close monthly books within three days',
+      category: 'kpi',
+      priority: 'medium',
+      weight: 20,
+      target: 'Three consecutive on-time closes',
+      progress: 90,
+      status: 'in_progress',
+      dueDate: day(10),
+      createdBy: hr._id,
+    },
+    {
+      employee: usman._id,
+      cycle: cycle._id,
+      title: 'Grow enterprise pipeline by 15%',
+      category: 'okr',
+      priority: 'high',
+      weight: 30,
+      target: '15% qualified pipeline growth',
+      progress: 20,
+      status: 'in_progress',
+      dueDate: day(30),
+      createdBy: hr._id,
+    },
+  ]);
+
+  await PerformanceReview.insertMany([
+    { employee: sara._id, cycle: cycle._id, reviewer: hr._id },
+    {
+      employee: hamza._id,
+      cycle: cycle._id,
+      reviewer: hr._id,
+      selfReview: {
+        rating: 4,
+        strengths: 'Took ownership of the automated regression suite and unblocked the release.',
+        improvements: 'Share test coverage updates more regularly with the team.',
+        submittedAt: new Date(),
+        submittedBy: hamza.name,
+      },
+    },
+    {
+      employee: fatima._id,
+      cycle: cycle._id,
+      reviewer: hr._id,
+      selfReview: {
+        rating: 4,
+        strengths: 'Improved month-end close time and documented the checklist.',
+        improvements: 'Automate the remaining reconciliation steps.',
+        submittedAt: new Date(),
+        submittedBy: fatima.name,
+      },
+      managerReview: {
+        rating: 4,
+        strengths: 'Reliable delivery and clear communication with auditors.',
+        improvements: 'Mentor a junior analyst on reconciliation.',
+        comments: 'Strong year; ready for more ownership next cycle.',
+        submittedAt: new Date(),
+        submittedBy: hr.name,
+      },
+    },
+    { employee: usman._id, cycle: cycle._id, reviewer: hr._id },
+    {
+      employee: sara._id,
+      cycle: pastCycle._id,
+      reviewer: hr._id,
+      selfReview: {
+        rating: 4,
+        strengths: 'Delivered the employee self-service and payslip PDF features.',
+        improvements: 'Increase test coverage before releases.',
+        submittedAt: new Date(`${lastYear}-12-02T10:00:00Z`),
+        submittedBy: sara.name,
+      },
+      managerReview: {
+        rating: 4,
+        strengths: 'Consistent delivery and good collaboration with HR.',
+        improvements: 'Delegate more during large releases.',
+        comments: 'Exceeded expectations on delivery quality.',
+        submittedAt: new Date(`${lastYear}-12-20T10:00:00Z`),
+        submittedBy: hr.name,
+      },
+    },
+    {
+      employee: hamza._id,
+      cycle: pastCycle._id,
+      reviewer: hr._id,
+      selfReview: {
+        rating: 3,
+        strengths: 'Improved manual QA turnaround.',
+        improvements: 'Move testing earlier in the release cycle.',
+        submittedAt: new Date(`${lastYear}-12-03T10:00:00Z`),
+        submittedBy: hamza.name,
+      },
+      managerReview: {
+        rating: 4,
+        strengths: 'Growth in ownership of release testing.',
+        improvements: 'Add automated coverage for payroll.',
+        submittedAt: new Date(`${lastYear}-12-21T10:00:00Z`),
+        submittedBy: hr.name,
+      },
+    },
+  ]);
+
+  await Notification.create({
+    user: sara._id,
+    message: `Your ${cycle.name} self review is pending.`,
+    link: '/performance/reviews',
+  });
 
   return true;
 }

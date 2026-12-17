@@ -25,7 +25,7 @@ export const logAudit = (
     details,
   }).catch(() => undefined);
 
-export const notify = (user: Types.ObjectId, message: string, link?: string): Promise<unknown> =>
+export const notify = (user: Types.ObjectId | string, message: string, link?: string): Promise<unknown> =>
   Notification.create({ user, message, link }).catch(() => undefined);
 
 export const notifyRoles = async (

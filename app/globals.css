@@ -250,3 +250,17 @@ dl.kv dd{margin:0}
 .checklist small{color:var(--muted);font-size:.78rem;white-space:nowrap}
 .onb-done{margin:0;padding:0 18px 14px;color:var(--ok);font-size:.85rem;font-weight:600}
 @media(max-width:760px){.onb-head{flex-wrap:wrap}.onb-progress{width:100%}}
+.b-not_started{background:#eceff0;color:var(--muted)}
+.b-in_progress,.b-active{background:#e8eef8;color:#30548f}
+.b-pending_self,.b-pending_manager,.b-at_risk{background:#fbefd5;color:var(--warn)}
+.b-overdue{background:#fbe1de;color:var(--bad)}
+.b-on_track,.b-done{background:#dff3e8;color:var(--ok)}
+.perf-tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.goal-cell b{display:block}
+.goal-cell small{color:var(--muted);font-size:.8rem}
+.goal-progress{min-width:130px}
+.goal-progress small{display:block;text-align:right;margin-top:3px}
+.rating{font-weight:700;color:var(--sun)}
+.rating-sub{color:var(--muted);font-size:.78rem}
+.perf-note{color:var(--muted);font-size:.85rem;margin-top:4px}
+@media(max-width:760px){.goal-progress{min-width:90px}}

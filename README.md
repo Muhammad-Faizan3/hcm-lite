@@ -1,6 +1,6 @@
 # HCM Lite
 
-Human Capital Management Lite: employees, recruitment and onboarding, attendance, leave, salary, payroll, payslip PDFs, announcements, notifications, audit log and an AI assistant. Stack: **Next.js (App Router) + TypeScript**, MongoDB with Mongoose, and a React 19 client. The API and UI are served by one Next.js application.
+Human Capital Management Lite: employees, recruitment and onboarding, attendance, leave, performance goals and reviews, salary, payroll, payslip PDFs, announcements, notifications, audit log and an AI assistant. Stack: **Next.js (App Router) + TypeScript**, MongoDB with Mongoose, and a React 19 client. The API and UI are served by one Next.js application.
 
 ## Run locally
 
@@ -50,7 +50,7 @@ For a new deployment, set `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, and a uni
 
 Other employees: hamza@, fatima@, usman@hcm.com (same password as Sara). Change passwords before any real use.
 
-The demo database includes one open job opening with candidates across the pipeline and a partly completed onboarding checklist for Sara, so the recruitment and onboarding pages have data to show.
+The demo database includes one open job opening with candidates across the pipeline, a partly completed onboarding checklist for Sara, and an active performance cycle with goals, self/manager reviews and a closed prior cycle for appraisal history.
 
 ## Public read-only demo
 
@@ -96,6 +96,7 @@ app/
     employees/          Employee list, filters and the employment form
     recruitment/        Job openings, candidate pipeline and interviews
     onboarding/         New-hire onboarding checklists
+    performance/        Goals, review cycles and self/manager reviews
     organization/       Department and designation management
   api/**/route.ts       Next.js route handlers (the HTTP API)
   login, register       Public auth pages
@@ -107,6 +108,7 @@ lib/
   db.ts                 Cached database connection
   auth.ts, api.ts       JWT auth, request helpers and error handling
   recruitment.ts        Recruitment validation, stage machine and onboarding defaults
+  performance.ts        Goal/cycle validation and performance summary helpers
   config.ts             Environment validation and demo-mode rules
   services/             Dashboard aggregation and AI assistant
   seed.ts               Demo data
@@ -127,6 +129,7 @@ Roles: `super_admin`, `admin`, `hr`, `hr_admin`, `hr_manager`, `department_manag
 | Departments and designations | yes | yes | no | no | no |
 | Job openings, candidates, interviews, hire | yes | yes | yes | no | no |
 | Onboarding checklists | manage all | manage all | view own only | view own only | own only |
+| Performance goals and reviews | manage all | manage all | own only | own only | own only |
 | Salary structure, run payroll | yes | yes | no | yes | no |
 | Approve leave | all | employees only | no | no | no |
 | Attendance for everyone | yes | yes | own only | own only | own only |
@@ -134,7 +137,7 @@ Roles: `super_admin`, `admin`, `hr`, `hr_admin`, `hr_manager`, `department_manag
 | Announcements | post | post | read | read | read |
 | AI assistant | org-wide data | org-wide data | org-wide data | org-wide data | own data only |
 
-Permissions are enforced on the server (JWT plus role checks); the UI only hides links. Nobody can approve their own leave. Employees can only open their own employment form and documents. Recruitment is limited to HR/admin roles and recruiters; hiring a candidate creates an employee account with the Employee role.
+Permissions are enforced on the server (JWT plus role checks); the UI only hides links. Nobody can approve their own leave. Employees can only open their own employment form and documents. Recruitment is limited to HR/admin roles and recruiters; hiring a candidate creates an employee account with the Employee role. Department managers and team leaders can view and review only their direct reports (`User.manager`); HR/admin can manage every goal, cycle and review.
 
 ## Business rules
 
@@ -143,6 +146,9 @@ Permissions are enforced on the server (JWT plus role checks); the UI only hides
 - Net pay = basic + allowances - fixed deductions - ((basic + allowances) / working days x unpaid leave days in that month).
 - Candidates move forward through applied → screening → interview → offer. Rejection or withdrawal is terminal. Hired candidates are converted through the hire action, which creates the employee account with a generated temporary password when none is supplied.
 - A job opening closes automatically when its hired candidates reach the number of openings. Openings with candidates cannot be deleted.
+- Goal progress drives its status: 100% completes the goal, lowering it reopens the goal, and cancellation is explicit. Goals with a past due date are flagged overdue; goals due within a week below 70% are flagged at risk.
+- Review cycles move draft → active → closed. Reviews can only be launched for an active cycle, and closed cycles are read-only.
+- Ratings use a 1–5 scale. Employees submit their self review first; the manager review can then be submitted. Employees cannot edit a self review once the manager review is in.
 
 ## AI assistant
 
@@ -150,4 +156,4 @@ Set `ANTHROPIC_API_KEY` to use a hosted LLM (model via `AI_MODEL`). Each questio
 
 ## Tests
 
-`npm test` runs Vitest unit tests for configuration guards, date/payroll logic, leave-intent parsing, employment-form validation, recruitment validation/stage rules and RBAC role helpers.
+`npm test` runs Vitest unit tests for configuration guards, date/payroll logic, leave-intent parsing, employment-form validation, recruitment validation/stage rules, performance goal/cycle validation and review summaries, and RBAC role helpers.

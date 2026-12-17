@@ -68,6 +68,7 @@ export interface PersonLite {
   designation?: string;
   department?: string;
   role?: Role;
+  manager?: PersonLite | string | null;
 }
 
 export interface DepartmentRecord {
@@ -543,5 +544,194 @@ export interface OnboardingData {
     notStarted: number;
     tasksDone: number;
     tasksTotal: number;
+  };
+}
+
+export type GoalCategory = 'okr' | 'kpi' | 'development' | 'project';
+export type GoalPriority = 'low' | 'medium' | 'high';
+export type GoalStatus = 'not_started' | 'in_progress' | 'completed' | 'cancelled';
+export type CycleType = 'annual' | 'half_yearly' | 'quarterly' | 'probation' | 'project';
+export type CycleStatus = 'draft' | 'active' | 'closed';
+export type ReviewStage = 'pending_self' | 'pending_manager' | 'completed';
+export type GoalHealth = 'on_track' | 'at_risk' | 'overdue' | 'done' | 'cancelled';
+
+export const GOAL_CATEGORY_LABELS: Record<GoalCategory, string> = {
+  okr: 'OKR',
+  kpi: 'KPI',
+  development: 'Development',
+  project: 'Project',
+};
+
+export const GOAL_PRIORITY_LABELS: Record<GoalPriority, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+};
+
+export const GOAL_STATUS_LABELS: Record<GoalStatus, string> = {
+  not_started: 'Not started',
+  in_progress: 'In progress',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+
+export const GOAL_HEALTH_LABELS: Record<GoalHealth, string> = {
+  on_track: 'On track',
+  at_risk: 'At risk',
+  overdue: 'Overdue',
+  done: 'Done',
+  cancelled: 'Cancelled',
+};
+
+export const CYCLE_TYPE_LABELS: Record<CycleType, string> = {
+  annual: 'Annual',
+  half_yearly: 'Half-yearly',
+  quarterly: 'Quarterly',
+  probation: 'Probation',
+  project: 'Project',
+};
+
+export const CYCLE_STATUS_LABELS: Record<CycleStatus, string> = {
+  draft: 'Draft',
+  active: 'Active',
+  closed: 'Closed',
+};
+
+export const REVIEW_STAGE_LABELS: Record<ReviewStage, string> = {
+  pending_self: 'Self review pending',
+  pending_manager: 'Manager review pending',
+  completed: 'Completed',
+};
+
+export const PERFORMANCE_MANAGER_ROLES: Role[] = [
+  'super_admin',
+  'admin',
+  'hr',
+  'hr_admin',
+  'hr_manager',
+];
+
+export const PERFORMANCE_REVIEWER_ROLES: Role[] = [
+  ...PERFORMANCE_MANAGER_ROLES,
+  'department_manager',
+  'team_leader',
+];
+
+export const canManagePerformanceRole = (role: Role): boolean =>
+  PERFORMANCE_MANAGER_ROLES.includes(role);
+
+export const canReviewPerformanceRole = (role: Role): boolean =>
+  PERFORMANCE_REVIEWER_ROLES.includes(role);
+
+export interface GoalSummary {
+  total: number;
+  completed: number;
+  inProgress: number;
+  notStarted: number;
+  overdue: number;
+  atRisk: number;
+  averageProgress: number;
+}
+
+export interface ReviewSummary {
+  total: number;
+  pendingSelf: number;
+  pendingManager: number;
+  completed: number;
+  averageRating: number | null;
+}
+
+export interface ReviewCycleRecord {
+  _id: string;
+  name: string;
+  type: CycleType;
+  startDate: string;
+  endDate: string;
+  selfReviewDue?: string;
+  managerReviewDue?: string;
+  status: CycleStatus;
+  description?: string;
+  createdBy?: PersonLite | string | null;
+  launchedAt?: string;
+  closedAt?: string;
+  goalCount?: number;
+  goalProgress?: number;
+  reviewTotal?: number;
+  reviewCompleted?: number;
+  pendingSelf?: number;
+  pendingManager?: number;
+  averageRating?: number | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PerformanceGoalRecord {
+  _id: string;
+  employee: (PersonLite & { manager?: PersonLite | string | null }) | string;
+  cycle?:
+    | Pick<ReviewCycleRecord, '_id' | 'name' | 'type' | 'status' | 'startDate' | 'endDate'>
+    | string
+    | null;
+  title: string;
+  description?: string;
+  category: GoalCategory;
+  priority: GoalPriority;
+  weight: number;
+  target?: string;
+  progress: number;
+  status: GoalStatus;
+  dueDate?: string;
+  createdBy?: PersonLite | string | null;
+  completedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  health?: GoalHealth;
+}
+
+export interface ReviewEntryRecord {
+  rating?: number;
+  strengths?: string;
+  improvements?: string;
+  comments?: string;
+  submittedAt?: string;
+  submittedBy?: string;
+}
+
+export interface PerformanceReviewRecord {
+  _id: string;
+  employee: PersonLite & { manager?: PersonLite | string | null };
+  cycle: Pick<
+    ReviewCycleRecord,
+    '_id' | 'name' | 'type' | 'status' | 'startDate' | 'endDate' | 'selfReviewDue' | 'managerReviewDue'
+  >;
+  reviewer?: PersonLite | string | null;
+  selfReview?: ReviewEntryRecord;
+  managerReview?: ReviewEntryRecord;
+  stage: ReviewStage;
+  rating?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface GoalsData {
+  items: PerformanceGoalRecord[];
+  summary: GoalSummary;
+}
+
+export interface ReviewsData {
+  items: PerformanceReviewRecord[];
+  summary: ReviewSummary;
+}
+
+export interface CyclesData {
+  items: ReviewCycleRecord[];
+  summary: {
+    cycles: number;
+    draft: number;
+    active: number;
+    closed: number;
+    pendingReviews: number;
+    completedReviews: number;
+    averageRating: number | null;
   };
 }

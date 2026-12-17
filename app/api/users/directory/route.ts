@@ -10,7 +10,7 @@ import { User } from '@/lib/models';
 export const GET = route(async (req) => {
   await requireUser(req);
   const rows = await User.find({ active: true })
-    .select('name empId department designation role')
+    .select('name empId department designation role manager')
     .sort({ name: 1 })
     .limit(1000);
   return json(rows);

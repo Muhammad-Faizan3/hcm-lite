@@ -44,6 +44,7 @@ export interface UserLite {
   department?: string;
   designation?: string;
   role: Role;
+  manager?: Types.ObjectId | UserLite;
 }
 
 export const EDUCATION_LEVELS = ['matric', 'intermediate', 'graduation'] as const;
@@ -88,6 +89,24 @@ export type InterviewRecommendation = (typeof INTERVIEW_RECOMMENDATIONS)[number]
 
 export const OFFER_STATUSES = ['draft', 'sent', 'accepted', 'declined'] as const;
 export type OfferStatus = (typeof OFFER_STATUSES)[number];
+
+export const GOAL_CATEGORIES = ['okr', 'kpi', 'development', 'project'] as const;
+export type GoalCategory = (typeof GOAL_CATEGORIES)[number];
+
+export const GOAL_PRIORITIES = ['low', 'medium', 'high'] as const;
+export type GoalPriority = (typeof GOAL_PRIORITIES)[number];
+
+export const GOAL_STATUSES = ['not_started', 'in_progress', 'completed', 'cancelled'] as const;
+export type GoalStatus = (typeof GOAL_STATUSES)[number];
+
+export const CYCLE_TYPES = ['annual', 'half_yearly', 'quarterly', 'probation', 'project'] as const;
+export type CycleType = (typeof CYCLE_TYPES)[number];
+
+export const CYCLE_STATUSES = ['draft', 'active', 'closed'] as const;
+export type CycleStatus = (typeof CYCLE_STATUSES)[number];
+
+export const REVIEW_STAGES = ['pending_self', 'pending_manager', 'completed'] as const;
+export type ReviewStage = (typeof REVIEW_STAGES)[number];
 
 export interface EducationRecord {
   level: EducationLevel;
@@ -310,6 +329,59 @@ export interface IInterview {
   locationOrLink?: string;
   status: InterviewStatus;
   feedback?: IInterviewFeedback;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IPerformanceGoal {
+  employee: Types.ObjectId | UserLite;
+  cycle?: Types.ObjectId | IReviewCycle;
+  title: string;
+  description?: string;
+  category: GoalCategory;
+  priority: GoalPriority;
+  weight: number;
+  target?: string;
+  progress: number;
+  status: GoalStatus;
+  dueDate?: string;
+  createdBy?: Types.ObjectId | UserLite;
+  completedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IReviewCycle {
+  name: string;
+  type: CycleType;
+  startDate: string;
+  endDate: string;
+  selfReviewDue?: string;
+  managerReviewDue?: string;
+  status: CycleStatus;
+  description?: string;
+  createdBy?: Types.ObjectId | UserLite;
+  launchedAt?: Date;
+  closedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IReviewSubmission {
+  rating?: number;
+  strengths?: string;
+  improvements?: string;
+  comments?: string;
+  submittedAt?: Date;
+  submittedBy?: string;
+}
+
+export interface IPerformanceReview {
+  employee: Types.ObjectId | UserLite;
+  cycle: Types.ObjectId | IReviewCycle;
+  reviewer?: Types.ObjectId | UserLite;
+  selfReview?: IReviewSubmission;
+  managerReview?: IReviewSubmission;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -693,6 +765,70 @@ const interviewSchema = new Schema(
 );
 interviewSchema.index({ candidate: 1, scheduledAt: 1 });
 
+const performanceGoalSchema = new Schema(
+  {
+    employee: { ...ref('User', true), index: true },
+    cycle: ref('ReviewCycle'),
+    title: { type: String, required: true, trim: true },
+    description: String,
+    category: { type: String, enum: GOAL_CATEGORIES, default: 'okr' },
+    priority: { type: String, enum: GOAL_PRIORITIES, default: 'medium' },
+    weight: { type: Number, default: 20, min: 0, max: 100 },
+    target: String,
+    progress: { type: Number, default: 0, min: 0, max: 100 },
+    status: { type: String, enum: GOAL_STATUSES, default: 'not_started' },
+    dueDate: String,
+    createdBy: ref('User'),
+    completedAt: Date,
+  },
+  { timestamps: true },
+);
+performanceGoalSchema.index({ employee: 1, status: 1 });
+performanceGoalSchema.index({ cycle: 1 });
+
+const reviewCycleSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    type: { type: String, enum: CYCLE_TYPES, default: 'annual' },
+    startDate: { type: String, required: true },
+    endDate: { type: String, required: true },
+    selfReviewDue: String,
+    managerReviewDue: String,
+    status: { type: String, enum: CYCLE_STATUSES, default: 'draft' },
+    description: String,
+    createdBy: ref('User'),
+    launchedAt: Date,
+    closedAt: Date,
+  },
+  { timestamps: true },
+);
+reviewCycleSchema.index({ status: 1, startDate: -1 });
+
+const reviewSubmissionSchema = new Schema(
+  {
+    rating: { type: Number, min: 1, max: 5 },
+    strengths: String,
+    improvements: String,
+    comments: String,
+    submittedAt: Date,
+    submittedBy: String,
+  },
+  { _id: false },
+);
+
+const performanceReviewSchema = new Schema(
+  {
+    employee: { ...ref('User', true), index: true },
+    cycle: { ...ref('ReviewCycle', true), index: true },
+    reviewer: ref('User'),
+    selfReview: { type: reviewSubmissionSchema },
+    managerReview: { type: reviewSubmissionSchema },
+  },
+  { timestamps: true },
+);
+performanceReviewSchema.index({ employee: 1, cycle: 1 }, { unique: true });
+performanceReviewSchema.index({ cycle: 1, reviewer: 1 });
+
 const attendanceSchema = new Schema(
   {
     user: { ...ref('User', true), required: true },
@@ -796,6 +932,14 @@ export const Candidate: Model<ICandidate> =
   (models.Candidate as Model<ICandidate>) || model<ICandidate>('Candidate', candidateSchema);
 export const Interview: Model<IInterview> =
   (models.Interview as Model<IInterview>) || model<IInterview>('Interview', interviewSchema);
+export const PerformanceGoal: Model<IPerformanceGoal> =
+  (models.PerformanceGoal as Model<IPerformanceGoal>) ||
+  model<IPerformanceGoal>('PerformanceGoal', performanceGoalSchema);
+export const ReviewCycle: Model<IReviewCycle> =
+  (models.ReviewCycle as Model<IReviewCycle>) || model<IReviewCycle>('ReviewCycle', reviewCycleSchema);
+export const PerformanceReview: Model<IPerformanceReview> =
+  (models.PerformanceReview as Model<IPerformanceReview>) ||
+  model<IPerformanceReview>('PerformanceReview', performanceReviewSchema);
 export const Attendance: Model<IAttendance> =
   (models.Attendance as Model<IAttendance>) || model<IAttendance>('Attendance', attendanceSchema);
 export const Leave: Model<ILeave> = (models.Leave as Model<ILeave>) || model<ILeave>('Leave', leaveSchema);
