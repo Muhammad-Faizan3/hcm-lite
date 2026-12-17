@@ -7,6 +7,7 @@ import {
   canManagePayroll,
   canManagePerformance,
   canManageRecruitment,
+  canManageTraining,
   canReviewPerformance,
   canViewPayroll,
   isAdminRole,
@@ -94,6 +95,15 @@ describe('role helpers', () => {
     for (const role of ['payroll_officer', 'recruiter', 'employee'] as const) {
       expect(canManagePerformance(role)).toBe(false);
       expect(canReviewPerformance(role)).toBe(false);
+    }
+  });
+
+  it('grants training management to HR/admin only', () => {
+    for (const role of ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager'] as const) {
+      expect(canManageTraining(role)).toBe(true);
+    }
+    for (const role of ['department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee'] as const) {
+      expect(canManageTraining(role)).toBe(false);
     }
   });
 });

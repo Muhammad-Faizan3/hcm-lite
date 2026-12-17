@@ -735,3 +735,100 @@ export interface CyclesData {
     averageRating: number | null;
   };
 }
+
+export type TrainingCategory = 'technical' | 'soft_skills' | 'compliance' | 'onboarding' | 'leadership' | 'other';
+export type TrainingMode = 'onsite' | 'online' | 'hybrid';
+export type TrainingProgramStatus = 'draft' | 'published' | 'completed' | 'cancelled';
+export type TrainingEnrollmentStatus = 'nominated' | 'enrolled' | 'completed' | 'dropped';
+
+export const TRAINING_CATEGORY_LABELS: Record<TrainingCategory, string> = {
+  technical: 'Technical',
+  soft_skills: 'Soft skills',
+  compliance: 'Compliance',
+  onboarding: 'Onboarding',
+  leadership: 'Leadership',
+  other: 'Other',
+};
+
+export const TRAINING_MODE_LABELS: Record<TrainingMode, string> = {
+  onsite: 'On-site',
+  online: 'Online',
+  hybrid: 'Hybrid',
+};
+
+export const TRAINING_PROGRAM_STATUS_LABELS: Record<TrainingProgramStatus, string> = {
+  draft: 'Draft',
+  published: 'Published',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+
+export const TRAINING_ENROLLMENT_STATUS_LABELS: Record<TrainingEnrollmentStatus, string> = {
+  nominated: 'Nominated',
+  enrolled: 'Enrolled',
+  completed: 'Completed',
+  dropped: 'Dropped',
+};
+
+export const TRAINING_MANAGER_ROLES: Role[] = ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager'];
+export const canManageTrainingRole = (role: Role): boolean => TRAINING_MANAGER_ROLES.includes(role);
+
+export interface TrainingProgramRecord {
+  _id: string;
+  title: string;
+  category: TrainingCategory;
+  description?: string;
+  trainer?: string;
+  mode: TrainingMode;
+  locationOrLink?: string;
+  startDate?: string;
+  endDate?: string;
+  capacity?: number;
+  status: TrainingProgramStatus;
+  createdBy?: PersonLite | string | null;
+  enrollmentCount?: number;
+  completedCount?: number;
+  myEnrollmentStatus?: TrainingEnrollmentStatus | null;
+  isEnrolled?: boolean;
+  seatsLeft?: number | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface TrainingEnrollmentRecord {
+  _id: string;
+  program: Pick<TrainingProgramRecord, '_id' | 'title' | 'category' | 'mode' | 'startDate' | 'endDate' | 'status' | 'capacity'> | string;
+  employee: PersonLite | string;
+  status: TrainingEnrollmentStatus;
+  nominatedBy?: PersonLite | string | null;
+  notes?: string;
+  completedAt?: string;
+  score?: number;
+  feedback?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface TrainingProgramsData {
+  items: TrainingProgramRecord[];
+  summary: {
+    programs: number;
+    published: number;
+    completed: number;
+    draft: number;
+    enrollments: number;
+    completedEnrollments: number;
+  };
+  canManage: boolean;
+}
+
+export interface TrainingEnrollmentsData {
+  items: TrainingEnrollmentRecord[];
+  summary: {
+    total: number;
+    nominated: number;
+    enrolled: number;
+    completed: number;
+    dropped: number;
+  };
+}

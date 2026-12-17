@@ -211,6 +211,9 @@ dl.kv dd{margin:0}
 .b-interview,.b-offer,.b-probation{background:#fbefd5;color:var(--warn)}
 .b-closed,.b-rejected,.b-cancelled,.b-no_show{background:#fbe1de;color:var(--bad)}
 .b-withdrawn{background:#eceff0;color:var(--muted)}
+.b-published,.b-enrolled{background:#dff3e8;color:var(--ok)}
+.b-nominated{background:#e8eef8;color:#30548f}
+.b-dropped{background:#fbe1de;color:var(--bad)}
 .kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;align-items:flex-start}
 .kan-col{flex:1 0 190px;min-width:190px;background:#f7faf8;border:1px solid var(--line);border-radius:12px;padding:10px}
 .kan-col.closed{background:#fbfbfa}

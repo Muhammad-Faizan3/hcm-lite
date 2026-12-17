@@ -104,3 +104,7 @@ export function canManagePerformance(role: Role): boolean {
 export function canReviewPerformance(role: Role): boolean {
   return canManagePerformance(role) || role === 'department_manager' || role === 'team_leader';
 }
+
+export function canManageTraining(role: Role): boolean {
+  return isHrRole(role);
+}

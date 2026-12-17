@@ -14,6 +14,8 @@ import {
   PerformanceGoal,
   PerformanceReview,
   ReviewCycle,
+  TrainingEnrollment,
+  TrainingProgram,
   User,
   type EmploymentProfile,
   type IUser,
@@ -42,6 +44,8 @@ export async function seed({ reset = false }: SeedOptions = {}): Promise<boolean
     await PerformanceReview.deleteMany({});
     await PerformanceGoal.deleteMany({});
     await ReviewCycle.deleteMany({});
+    await TrainingEnrollment.deleteMany({});
+    await TrainingProgram.deleteMany({});
   }
   if (await User.countDocuments()) return false;
 
@@ -672,6 +676,53 @@ export async function seed({ reset = false }: SeedOptions = {}): Promise<boolean
         submittedBy: hr.name,
       },
     },
+  ]);
+
+  const secureCoding = await TrainingProgram.create({
+    title: 'Secure Coding Fundamentals',
+    category: 'technical',
+    description: 'OWASP basics, secure API patterns and code review checklist.',
+    trainer: 'Bilal Ahmed',
+    mode: 'online',
+    locationOrLink: 'https://meet.example.com/secure-coding',
+    startDate: day(7),
+    endDate: day(7),
+    capacity: 20,
+    status: 'published',
+    createdBy: hr._id,
+  });
+  const onboardingWorkshop = await TrainingProgram.create({
+    title: 'New Hire Orientation',
+    category: 'onboarding',
+    description: 'Company policies, tools and HR onboarding walkthrough.',
+    trainer: 'Ayesha Khan',
+    mode: 'onsite',
+    locationOrLink: 'Conference Room A',
+    startDate: day(-14),
+    endDate: day(-14),
+    capacity: 30,
+    status: 'completed',
+    createdBy: hr._id,
+  });
+  const leadershipDraft = await TrainingProgram.create({
+    title: 'Leadership Essentials',
+    category: 'leadership',
+    description: 'Coaching, feedback and delegation for new managers.',
+    trainer: 'External Coach',
+    mode: 'hybrid',
+    startDate: day(30),
+    endDate: day(31),
+    capacity: 12,
+    status: 'draft',
+    createdBy: admin._id,
+  });
+
+  await TrainingEnrollment.insertMany([
+    { program: secureCoding._id, employee: sara._id, status: 'enrolled', nominatedBy: hr._id },
+    { program: secureCoding._id, employee: hamza._id, status: 'nominated', nominatedBy: hr._id },
+    { program: onboardingWorkshop._id, employee: sara._id, status: 'completed', nominatedBy: hr._id, completedAt: new Date(), score: 92, feedback: 'Good onboarding session.' },
+    { program: onboardingWorkshop._id, employee: fatima._id, status: 'completed', nominatedBy: hr._id, completedAt: new Date(), score: 88 },
+    { program: leadershipDraft._id, employee: hr._id, status: 'nominated', nominatedBy: admin._id },
   ]);
 
   await Notification.create({

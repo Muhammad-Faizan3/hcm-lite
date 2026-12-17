@@ -1,6 +1,6 @@
 # HCM Lite
 
-Human Capital Management Lite: employees, recruitment and onboarding, attendance, leave, performance goals and reviews, salary, payroll, payslip PDFs, announcements, notifications, audit log and an AI assistant. Stack: **Next.js (App Router) + TypeScript**, MongoDB with Mongoose, and a React 19 client. The API and UI are served by one Next.js application.
+Human Capital Management Lite: employees, recruitment and onboarding, attendance, leave, performance goals and reviews, training, salary, payroll, payslip PDFs, announcements, notifications, audit log and an AI assistant. Stack: **Next.js (App Router) + TypeScript**, MongoDB with Mongoose, and a React 19 client. The API and UI are served by one Next.js application.
 
 ## Run locally
 
@@ -50,7 +50,7 @@ For a new deployment, set `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, and a uni
 
 Other employees: hamza@, fatima@, usman@hcm.com (same password as Sara). Change passwords before any real use.
 
-The demo database includes one open job opening with candidates across the pipeline, a partly completed onboarding checklist for Sara, and an active performance cycle with goals, self/manager reviews and a closed prior cycle for appraisal history.
+The demo database includes one open job opening with candidates across the pipeline, a partly completed onboarding checklist for Sara, an active performance cycle with goals, self/manager reviews and a closed prior cycle for appraisal history, and training programs with sample enrollments.
 
 ## Public read-only demo
 
@@ -97,6 +97,7 @@ app/
     recruitment/        Job openings, candidate pipeline and interviews
     onboarding/         New-hire onboarding checklists
     performance/        Goals, review cycles and self/manager reviews
+    training/           Training programs and enrollments
     organization/       Department and designation management
   api/**/route.ts       Next.js route handlers (the HTTP API)
   login, register       Public auth pages
@@ -109,6 +110,7 @@ lib/
   auth.ts, api.ts       JWT auth, request helpers and error handling
   recruitment.ts        Recruitment validation, stage machine and onboarding defaults
   performance.ts        Goal/cycle validation and performance summary helpers
+  training.ts           Training program/enrollment validation helpers
   config.ts             Environment validation and demo-mode rules
   services/             Dashboard aggregation and AI assistant
   seed.ts               Demo data

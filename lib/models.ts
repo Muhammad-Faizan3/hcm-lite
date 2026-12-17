@@ -108,6 +108,18 @@ export type CycleStatus = (typeof CYCLE_STATUSES)[number];
 export const REVIEW_STAGES = ['pending_self', 'pending_manager', 'completed'] as const;
 export type ReviewStage = (typeof REVIEW_STAGES)[number];
 
+export const TRAINING_CATEGORIES = ['technical', 'soft_skills', 'compliance', 'onboarding', 'leadership', 'other'] as const;
+export type TrainingCategory = (typeof TRAINING_CATEGORIES)[number];
+
+export const TRAINING_MODES = ['onsite', 'online', 'hybrid'] as const;
+export type TrainingMode = (typeof TRAINING_MODES)[number];
+
+export const TRAINING_PROGRAM_STATUSES = ['draft', 'published', 'completed', 'cancelled'] as const;
+export type TrainingProgramStatus = (typeof TRAINING_PROGRAM_STATUSES)[number];
+
+export const TRAINING_ENROLLMENT_STATUSES = ['nominated', 'enrolled', 'completed', 'dropped'] as const;
+export type TrainingEnrollmentStatus = (typeof TRAINING_ENROLLMENT_STATUSES)[number];
+
 export interface EducationRecord {
   level: EducationLevel;
   institute?: string;
@@ -382,6 +394,35 @@ export interface IPerformanceReview {
   reviewer?: Types.ObjectId | UserLite;
   selfReview?: IReviewSubmission;
   managerReview?: IReviewSubmission;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ITrainingProgram {
+  title: string;
+  category: TrainingCategory;
+  description?: string;
+  trainer?: string;
+  mode: TrainingMode;
+  locationOrLink?: string;
+  startDate?: string;
+  endDate?: string;
+  capacity?: number;
+  status: TrainingProgramStatus;
+  createdBy?: Types.ObjectId | UserLite;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ITrainingEnrollment {
+  program: Types.ObjectId | ITrainingProgram;
+  employee: Types.ObjectId | UserLite;
+  status: TrainingEnrollmentStatus;
+  nominatedBy?: Types.ObjectId | UserLite;
+  notes?: string;
+  completedAt?: Date;
+  score?: number;
+  feedback?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -829,6 +870,40 @@ const performanceReviewSchema = new Schema(
 performanceReviewSchema.index({ employee: 1, cycle: 1 }, { unique: true });
 performanceReviewSchema.index({ cycle: 1, reviewer: 1 });
 
+const trainingProgramSchema = new Schema(
+  {
+    title: { type: String, required: true, trim: true },
+    category: { type: String, enum: TRAINING_CATEGORIES, default: 'other' },
+    description: String,
+    trainer: String,
+    mode: { type: String, enum: TRAINING_MODES, default: 'onsite' },
+    locationOrLink: String,
+    startDate: String,
+    endDate: String,
+    capacity: { type: Number, min: 1, max: 5000 },
+    status: { type: String, enum: TRAINING_PROGRAM_STATUSES, default: 'draft' },
+    createdBy: ref('User'),
+  },
+  { timestamps: true },
+);
+trainingProgramSchema.index({ status: 1, startDate: -1 });
+
+const trainingEnrollmentSchema = new Schema(
+  {
+    program: { ...ref('TrainingProgram', true), index: true },
+    employee: { ...ref('User', true), index: true },
+    status: { type: String, enum: TRAINING_ENROLLMENT_STATUSES, default: 'nominated' },
+    nominatedBy: ref('User'),
+    notes: String,
+    completedAt: Date,
+    score: { type: Number, min: 0, max: 100 },
+    feedback: String,
+  },
+  { timestamps: true },
+);
+trainingEnrollmentSchema.index({ program: 1, employee: 1 }, { unique: true });
+trainingEnrollmentSchema.index({ employee: 1, status: 1 });
+
 const attendanceSchema = new Schema(
   {
     user: { ...ref('User', true), required: true },
@@ -940,6 +1015,12 @@ export const ReviewCycle: Model<IReviewCycle> =
 export const PerformanceReview: Model<IPerformanceReview> =
   (models.PerformanceReview as Model<IPerformanceReview>) ||
   model<IPerformanceReview>('PerformanceReview', performanceReviewSchema);
+export const TrainingProgram: Model<ITrainingProgram> =
+  (models.TrainingProgram as Model<ITrainingProgram>) ||
+  model<ITrainingProgram>('TrainingProgram', trainingProgramSchema);
+export const TrainingEnrollment: Model<ITrainingEnrollment> =
+  (models.TrainingEnrollment as Model<ITrainingEnrollment>) ||
+  model<ITrainingEnrollment>('TrainingEnrollment', trainingEnrollmentSchema);
 export const Attendance: Model<IAttendance> =
   (models.Attendance as Model<IAttendance>) || model<IAttendance>('Attendance', attendanceSchema);
 export const Leave: Model<ILeave> = (models.Leave as Model<ILeave>) || model<ILeave>('Leave', leaveSchema);
