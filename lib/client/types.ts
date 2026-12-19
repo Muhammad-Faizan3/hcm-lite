@@ -832,3 +832,89 @@ export interface TrainingEnrollmentsData {
     dropped: number;
   };
 }
+
+export interface ReportAccess {
+  org: boolean;
+  payroll: boolean;
+  recruitment: boolean;
+  performanceAll: boolean;
+  trainingAll: boolean;
+}
+
+export interface NameCount {
+  name: string;
+  count: number;
+}
+
+export interface HeadcountReport {
+  total: number;
+  active: number;
+  byDepartment: NameCount[];
+  byStatus: NameCount[];
+  byRole: NameCount[];
+}
+
+export interface AttendancePoint {
+  month: string;
+  days: number;
+  late: number;
+  hours: number;
+}
+
+export interface LeavePoint {
+  month: string;
+  days: number;
+  requests: number;
+  paidDays: number;
+  unpaidDays: number;
+}
+
+export interface PayrollPoint {
+  month: string;
+  gross: number;
+  net: number;
+  deductions: number;
+  count: number;
+}
+
+export interface RecruitmentReport {
+  openings: number;
+  open: number;
+  candidates: number;
+  hired: number;
+  byStage: NameCount[];
+}
+
+export interface PerformanceReport {
+  goals: number;
+  completedGoals: number;
+  averageProgress: number;
+  reviews: number;
+  completedReviews: number;
+  averageRating: number;
+}
+
+export interface TrainingReport {
+  programs: number;
+  published: number;
+  enrollments: number;
+  completed: number;
+  averageScore: number;
+  byCategory: NameCount[];
+}
+
+export interface ReportsData {
+  generatedAt: string;
+  months: string[];
+  scope: 'organization' | 'mine';
+  access: ReportAccess;
+  sections: {
+    headcount: HeadcountReport | null;
+    attendance: AttendancePoint[];
+    leave: LeavePoint[];
+    payroll: PayrollPoint[];
+    recruitment: RecruitmentReport | null;
+    performance: PerformanceReport;
+    training: TrainingReport;
+  };
+}

@@ -10,6 +10,7 @@ import ChatWidget from './ChatWidget';
 
 const NAV: Array<[string, string, Role[]]> = [
   ['/', 'Dashboard', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee']],
+  ['/reports', 'Reports', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee']],
   ['/attendance', 'Attendance', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'employee']],
   ['/leaves', 'Leaves', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'employee']],
   ['/performance', 'Performance', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee']],

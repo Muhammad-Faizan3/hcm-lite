@@ -1,6 +1,6 @@
 # HCM Lite
 
-Human Capital Management Lite: employees, recruitment and onboarding, attendance, leave, performance goals and reviews, training, salary, payroll, payslip PDFs, announcements, notifications, audit log and an AI assistant. Stack: **Next.js (App Router) + TypeScript**, MongoDB with Mongoose, and a React 19 client. The API and UI are served by one Next.js application.
+Human Capital Management Lite: employees, recruitment and onboarding, attendance, leave, performance goals and reviews, training, reports and analytics, salary, payroll, payslip PDFs, announcements, notifications, audit log and an AI assistant. Stack: **Next.js (App Router) + TypeScript**, MongoDB with Mongoose, and a React 19 client. The API and UI are served by one Next.js application.
 
 ## Run locally
 
@@ -98,6 +98,7 @@ app/
     onboarding/         New-hire onboarding checklists
     performance/        Goals, review cycles and self/manager reviews
     training/           Training programs and enrollments
+    reports/            Read-only HR analytics and monthly trends
     organization/       Department and designation management
   api/**/route.ts       Next.js route handlers (the HTTP API)
   login, register       Public auth pages
@@ -111,8 +112,9 @@ lib/
   recruitment.ts        Recruitment validation, stage machine and onboarding defaults
   performance.ts        Goal/cycle validation and performance summary helpers
   training.ts           Training program/enrollment validation helpers
+  reports.ts            Report period, access scoping and aggregation helpers
   config.ts             Environment validation and demo-mode rules
-  services/             Dashboard aggregation and AI assistant
+  services/             Dashboard, reports aggregation and AI assistant
   seed.ts               Demo data
 middleware.ts           Public demo read-only API guard
 scripts/seed.ts         Development seed runner
