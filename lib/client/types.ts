@@ -1045,3 +1045,72 @@ export interface AssetsData {
   assignments: AssetAssignmentRecord[];
   canManage: boolean;
 }
+
+export interface ShiftRecord {
+  _id: string;
+  name: string;
+  code: string;
+  start: string;
+  end: string;
+  graceMinutes: number;
+  weeklyOff: number;
+  description?: string;
+  active: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ShiftAssignmentRecord {
+  _id: string;
+  employee: PersonLite | string;
+  shift: Pick<ShiftRecord, '_id' | 'name' | 'code' | 'start' | 'end' | 'weeklyOff'> | string;
+  effectiveFrom: string;
+  effectiveTo?: string;
+  assignedBy?: PersonLite | string | null;
+  notes?: string;
+  createdAt?: string;
+}
+
+export interface ShiftStats {
+  shifts: number;
+  activeShifts: number;
+  assignments: number;
+  activeAssignments: number;
+}
+
+export interface ShiftsData {
+  items: ShiftRecord[];
+  assignments: ShiftAssignmentRecord[];
+  stats: ShiftStats;
+  canManage: boolean;
+}
+
+export interface RosterCell {
+  date: string;
+  shiftId: string;
+  code: string;
+  name: string;
+  start: string;
+  end: string;
+  off: boolean;
+}
+
+export interface RosterRow {
+  employee: { _id: string; name: string; empId?: string; department?: string };
+  cells: Array<RosterCell | null>;
+}
+
+export interface RosterData {
+  from: string;
+  to: string;
+  days: string[];
+  rows: RosterRow[];
+  departments: string[];
+  canManage: boolean;
+}
+
+export const WEEKDAY_LABELS = [
+  'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat',
+] as const;
+
+export const canManageShiftsRole = (role: Role): boolean => HR_MANAGER_ROLES.includes(role);

@@ -138,6 +138,8 @@ export type AssetStatus = (typeof ASSET_STATUSES)[number];
 export const ASSET_CONDITIONS = ['excellent', 'good', 'fair', 'poor', 'broken'] as const;
 export type AssetCondition = (typeof ASSET_CONDITIONS)[number];
 
+export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+
 export interface EducationRecord {
   level: EducationLevel;
   institute?: string;
@@ -475,6 +477,31 @@ export interface IAssetAssignment {
   returnedBy?: Types.ObjectId | UserLite;
   conditionOnAssign: AssetCondition;
   conditionOnReturn?: AssetCondition;
+  notes?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IShift {
+  name: string;
+  code: string;
+  start: string;
+  end: string;
+  graceMinutes: number;
+  weeklyOff: number;
+  description?: string;
+  active: boolean;
+  createdBy?: Types.ObjectId | UserLite;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IShiftAssignment {
+  employee: Types.ObjectId | UserLite;
+  shift: Types.ObjectId | IShift;
+  effectiveFrom: string;
+  effectiveTo?: string;
+  assignedBy?: Types.ObjectId | UserLite;
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -1005,6 +1032,35 @@ const assetAssignmentSchema = new Schema(
 assetAssignmentSchema.index({ asset: 1, returnedAt: 1 });
 assetAssignmentSchema.index({ employee: 1, returnedAt: 1 });
 
+const shiftSchema = new Schema(
+  {
+    name: { type: String, required: true, unique: true, trim: true },
+    code: { type: String, required: true, unique: true, trim: true, uppercase: true },
+    start: { type: String, required: true },
+    end: { type: String, required: true },
+    graceMinutes: { type: Number, default: 15, min: 0, max: 240 },
+    weeklyOff: { type: Number, default: 0, min: 0, max: 6 },
+    description: String,
+    active: { type: Boolean, default: true },
+    createdBy: ref('User'),
+  },
+  { timestamps: true },
+);
+shiftSchema.index({ active: 1, name: 1 });
+
+const shiftAssignmentSchema = new Schema(
+  {
+    employee: { ...ref('User', true), index: true },
+    shift: { ...ref('Shift', true), index: true },
+    effectiveFrom: { type: String, required: true },
+    effectiveTo: String,
+    assignedBy: ref('User'),
+    notes: String,
+  },
+  { timestamps: true },
+);
+shiftAssignmentSchema.index({ employee: 1, effectiveFrom: 1 });
+
 const attendanceSchema = new Schema(
   {
     user: { ...ref('User', true), required: true },
@@ -1128,6 +1184,10 @@ export const Asset: Model<IAsset> = (models.Asset as Model<IAsset>) || model<IAs
 export const AssetAssignment: Model<IAssetAssignment> =
   (models.AssetAssignment as Model<IAssetAssignment>) ||
   model<IAssetAssignment>('AssetAssignment', assetAssignmentSchema);
+export const Shift: Model<IShift> = (models.Shift as Model<IShift>) || model<IShift>('Shift', shiftSchema);
+export const ShiftAssignment: Model<IShiftAssignment> =
+  (models.ShiftAssignment as Model<IShiftAssignment>) ||
+  model<IShiftAssignment>('ShiftAssignment', shiftAssignmentSchema);
 export const Attendance: Model<IAttendance> =
   (models.Attendance as Model<IAttendance>) || model<IAttendance>('Attendance', attendanceSchema);
 export const Leave: Model<ILeave> = (models.Leave as Model<ILeave>) || model<ILeave>('Leave', leaveSchema);

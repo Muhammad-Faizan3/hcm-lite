@@ -112,3 +112,7 @@ export function canManageTraining(role: Role): boolean {
 export function canManageAssets(role: Role): boolean {
   return isHrRole(role);
 }
+
+export function canManageShifts(role: Role): boolean {
+  return isHrRole(role);
+}

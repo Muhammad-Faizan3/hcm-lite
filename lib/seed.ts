@@ -16,6 +16,8 @@ import {
   PerformanceGoal,
   PerformanceReview,
   ReviewCycle,
+  Shift,
+  ShiftAssignment,
   TrainingEnrollment,
   TrainingProgram,
   User,
@@ -50,6 +52,8 @@ export async function seed({ reset = false }: SeedOptions = {}): Promise<boolean
     await TrainingProgram.deleteMany({});
     await AssetAssignment.deleteMany({});
     await Asset.deleteMany({});
+    await ShiftAssignment.deleteMany({});
+    await Shift.deleteMany({});
   }
   if (await User.countDocuments()) return false;
 
@@ -874,6 +878,26 @@ export async function seed({ reset = false }: SeedOptions = {}): Promise<boolean
       expiryDate: day(200),
       uploadedBy: hr._id,
     },
+  ]);
+
+  const generalShift = await Shift.create({
+    name: 'General', code: 'GEN', start: '09:00', end: '17:00', graceMinutes: 15,
+    weeklyOff: 0, description: 'Standard office hours.', active: true, createdBy: hr._id,
+  });
+  const morningShift = await Shift.create({
+    name: 'Morning', code: 'MOR', start: '07:00', end: '15:00', graceMinutes: 10,
+    weeklyOff: 0, active: true, createdBy: hr._id,
+  });
+  const eveningShift = await Shift.create({
+    name: 'Evening', code: 'EVE', start: '14:00', end: '22:00', graceMinutes: 10,
+    weeklyOff: 1, active: true, createdBy: hr._id,
+  });
+
+  await ShiftAssignment.insertMany([
+    { employee: sara._id, shift: generalShift._id, effectiveFrom: day(-30), assignedBy: hr._id },
+    { employee: hamza._id, shift: morningShift._id, effectiveFrom: day(-20), assignedBy: hr._id },
+    { employee: fatima._id, shift: generalShift._id, effectiveFrom: day(-10), assignedBy: hr._id },
+    { employee: usman._id, shift: eveningShift._id, effectiveFrom: day(-5), assignedBy: hr._id },
   ]);
 
   await Notification.create({
