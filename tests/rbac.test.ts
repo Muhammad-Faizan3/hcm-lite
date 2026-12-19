@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   canApproveLeaves,
+  canManageAssets,
   canManageEmployees,
   canManageOnboarding,
   canManageOrganization,
@@ -104,6 +105,15 @@ describe('role helpers', () => {
     }
     for (const role of ['department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee'] as const) {
       expect(canManageTraining(role)).toBe(false);
+    }
+  });
+
+  it('grants asset management to HR/admin only', () => {
+    for (const role of ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager'] as const) {
+      expect(canManageAssets(role)).toBe(true);
+    }
+    for (const role of ['department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee'] as const) {
+      expect(canManageAssets(role)).toBe(false);
     }
   });
 });

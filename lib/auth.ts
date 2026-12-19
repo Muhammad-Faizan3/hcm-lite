@@ -108,3 +108,7 @@ export function canReviewPerformance(role: Role): boolean {
 export function canManageTraining(role: Role): boolean {
   return isHrRole(role);
 }
+
+export function canManageAssets(role: Role): boolean {
+  return isHrRole(role);
+}

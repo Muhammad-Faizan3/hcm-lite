@@ -120,6 +120,24 @@ export type TrainingProgramStatus = (typeof TRAINING_PROGRAM_STATUSES)[number];
 export const TRAINING_ENROLLMENT_STATUSES = ['nominated', 'enrolled', 'completed', 'dropped'] as const;
 export type TrainingEnrollmentStatus = (typeof TRAINING_ENROLLMENT_STATUSES)[number];
 
+export const ASSET_CATEGORIES = [
+  'laptop',
+  'desktop',
+  'mobile',
+  'tablet',
+  'accessory',
+  'furniture',
+  'vehicle',
+  'other',
+] as const;
+export type AssetCategory = (typeof ASSET_CATEGORIES)[number];
+
+export const ASSET_STATUSES = ['available', 'assigned', 'maintenance', 'retired'] as const;
+export type AssetStatus = (typeof ASSET_STATUSES)[number];
+
+export const ASSET_CONDITIONS = ['excellent', 'good', 'fair', 'poor', 'broken'] as const;
+export type AssetCondition = (typeof ASSET_CONDITIONS)[number];
+
 export interface EducationRecord {
   level: EducationLevel;
   institute?: string;
@@ -423,6 +441,41 @@ export interface ITrainingEnrollment {
   completedAt?: Date;
   score?: number;
   feedback?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IAsset {
+  tag: string;
+  name: string;
+  category: AssetCategory;
+  brand?: string;
+  model?: string;
+  serial?: string;
+  purchaseDate?: string;
+  purchaseCost?: number;
+  vendor?: string;
+  location?: string;
+  status: AssetStatus;
+  condition: AssetCondition;
+  notes?: string;
+  currentHolder?: Types.ObjectId | UserLite;
+  assignedAt?: Date;
+  createdBy?: Types.ObjectId | UserLite;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IAssetAssignment {
+  asset: Types.ObjectId | IAsset;
+  employee: Types.ObjectId | UserLite;
+  assignedAt: Date;
+  returnedAt?: Date;
+  assignedBy?: Types.ObjectId | UserLite;
+  returnedBy?: Types.ObjectId | UserLite;
+  conditionOnAssign: AssetCondition;
+  conditionOnReturn?: AssetCondition;
+  notes?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -904,6 +957,47 @@ const trainingEnrollmentSchema = new Schema(
 trainingEnrollmentSchema.index({ program: 1, employee: 1 }, { unique: true });
 trainingEnrollmentSchema.index({ employee: 1, status: 1 });
 
+const assetSchema = new Schema(
+  {
+    tag: { type: String, required: true, unique: true, trim: true, uppercase: true },
+    name: { type: String, required: true, trim: true },
+    category: { type: String, enum: ASSET_CATEGORIES, default: 'other' },
+    brand: String,
+    model: String,
+    serial: String,
+    purchaseDate: String,
+    purchaseCost: { type: Number, min: 0 },
+    vendor: String,
+    location: String,
+    status: { type: String, enum: ASSET_STATUSES, default: 'available' },
+    condition: { type: String, enum: ASSET_CONDITIONS, default: 'good' },
+    notes: String,
+    currentHolder: ref('User'),
+    assignedAt: Date,
+    createdBy: ref('User'),
+  },
+  { timestamps: true },
+);
+assetSchema.index({ status: 1, category: 1 });
+assetSchema.index({ currentHolder: 1, status: 1 });
+
+const assetAssignmentSchema = new Schema(
+  {
+    asset: { ...ref('Asset', true), index: true },
+    employee: { ...ref('User', true), index: true },
+    assignedAt: { type: Date, default: Date.now, required: true },
+    returnedAt: Date,
+    assignedBy: ref('User'),
+    returnedBy: ref('User'),
+    conditionOnAssign: { type: String, enum: ASSET_CONDITIONS, default: 'good' },
+    conditionOnReturn: { type: String, enum: ASSET_CONDITIONS },
+    notes: String,
+  },
+  { timestamps: true },
+);
+assetAssignmentSchema.index({ asset: 1, returnedAt: 1 });
+assetAssignmentSchema.index({ employee: 1, returnedAt: 1 });
+
 const attendanceSchema = new Schema(
   {
     user: { ...ref('User', true), required: true },
@@ -1021,6 +1115,10 @@ export const TrainingProgram: Model<ITrainingProgram> =
 export const TrainingEnrollment: Model<ITrainingEnrollment> =
   (models.TrainingEnrollment as Model<ITrainingEnrollment>) ||
   model<ITrainingEnrollment>('TrainingEnrollment', trainingEnrollmentSchema);
+export const Asset: Model<IAsset> = (models.Asset as Model<IAsset>) || model<IAsset>('Asset', assetSchema);
+export const AssetAssignment: Model<IAssetAssignment> =
+  (models.AssetAssignment as Model<IAssetAssignment>) ||
+  model<IAssetAssignment>('AssetAssignment', assetAssignmentSchema);
 export const Attendance: Model<IAttendance> =
   (models.Attendance as Model<IAttendance>) || model<IAttendance>('Attendance', attendanceSchema);
 export const Leave: Model<ILeave> = (models.Leave as Model<ILeave>) || model<ILeave>('Leave', leaveSchema);

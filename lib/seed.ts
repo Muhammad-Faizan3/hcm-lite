@@ -1,6 +1,8 @@
 import bcrypt from 'bcryptjs';
 import {
   Announcement,
+  Asset,
+  AssetAssignment,
   Attendance,
   AuditLog,
   Candidate,
@@ -46,6 +48,8 @@ export async function seed({ reset = false }: SeedOptions = {}): Promise<boolean
     await ReviewCycle.deleteMany({});
     await TrainingEnrollment.deleteMany({});
     await TrainingProgram.deleteMany({});
+    await AssetAssignment.deleteMany({});
+    await Asset.deleteMany({});
   }
   if (await User.countDocuments()) return false;
 
@@ -723,6 +727,119 @@ export async function seed({ reset = false }: SeedOptions = {}): Promise<boolean
     { program: onboardingWorkshop._id, employee: sara._id, status: 'completed', nominatedBy: hr._id, completedAt: new Date(), score: 92, feedback: 'Good onboarding session.' },
     { program: onboardingWorkshop._id, employee: fatima._id, status: 'completed', nominatedBy: hr._id, completedAt: new Date(), score: 88 },
     { program: leadershipDraft._id, employee: hr._id, status: 'nominated', nominatedBy: admin._id },
+  ]);
+
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
+  const laptopSara = await Asset.create({
+    tag: 'LAP-001',
+    name: 'MacBook Pro 14"',
+    category: 'laptop',
+    brand: 'Apple',
+    model: 'M2 Pro',
+    serial: 'C02SARAM2P',
+    purchaseDate: day(-420),
+    purchaseCost: 385000,
+    vendor: 'Tech Hub',
+    location: 'Engineering',
+    status: 'assigned',
+    condition: 'good',
+    currentHolder: sara._id,
+    assignedAt: daysAgo(45),
+    createdBy: hr._id,
+  });
+  await Asset.create({
+    tag: 'LAP-002',
+    name: 'Dell Latitude 5440',
+    category: 'laptop',
+    brand: 'Dell',
+    model: 'Latitude 5440',
+    serial: 'DL5440HAMZ',
+    purchaseDate: day(-300),
+    purchaseCost: 265000,
+    vendor: 'Tech Hub',
+    location: 'IT Store',
+    status: 'available',
+    condition: 'excellent',
+    createdBy: hr._id,
+  });
+  const mobileHamza = await Asset.create({
+    tag: 'MOB-003',
+    name: 'iPhone 14',
+    category: 'mobile',
+    brand: 'Apple',
+    model: 'iPhone 14',
+    serial: 'IP14QA123',
+    purchaseDate: day(-200),
+    purchaseCost: 210000,
+    location: 'QA',
+    status: 'assigned',
+    condition: 'fair',
+    currentHolder: hamza._id,
+    assignedAt: daysAgo(30),
+    createdBy: hr._id,
+  });
+  await Asset.create({
+    tag: 'FUR-004',
+    name: 'Ergonomic Office Chair',
+    category: 'furniture',
+    brand: 'Steelcase',
+    location: 'Finance',
+    status: 'maintenance',
+    condition: 'poor',
+    notes: 'Armrest needs replacement.',
+    createdBy: hr._id,
+  });
+  const oldLaptop = await Asset.create({
+    tag: 'LAP-005',
+    name: 'ThinkPad T480',
+    category: 'laptop',
+    brand: 'Lenovo',
+    serial: 'TP480OLD1',
+    purchaseDate: day(-800),
+    status: 'available',
+    condition: 'good',
+    location: 'IT Store',
+    createdBy: hr._id,
+  });
+  await Asset.create({
+    tag: 'LAP-006',
+    name: 'HP EliteBook 840',
+    category: 'laptop',
+    brand: 'HP',
+    serial: 'HP840RET1',
+    status: 'retired',
+    condition: 'broken',
+    location: 'Store room',
+    createdBy: hr._id,
+  });
+
+  await AssetAssignment.insertMany([
+    {
+      asset: laptopSara._id,
+      employee: sara._id,
+      assignedAt: daysAgo(45),
+      assignedBy: hr._id,
+      conditionOnAssign: 'good',
+      notes: 'Daily workstation.',
+    },
+    {
+      asset: mobileHamza._id,
+      employee: hamza._id,
+      assignedAt: daysAgo(30),
+      assignedBy: hr._id,
+      conditionOnAssign: 'fair',
+    },
+    {
+      asset: oldLaptop._id,
+      employee: fatima._id,
+      assignedAt: daysAgo(400),
+      returnedAt: daysAgo(120),
+      assignedBy: hr._id,
+      returnedBy: hr._id,
+      conditionOnAssign: 'good',
+      conditionOnReturn: 'good',
+      notes: 'Upgraded to a desktop.',
+    },
   ]);
 
   await Notification.create({

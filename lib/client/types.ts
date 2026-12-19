@@ -918,3 +918,90 @@ export interface ReportsData {
     training: TrainingReport;
   };
 }
+
+export type AssetCategory = 'laptop' | 'desktop' | 'mobile' | 'tablet' | 'accessory' | 'furniture' | 'vehicle' | 'other';
+export type AssetStatus = 'available' | 'assigned' | 'maintenance' | 'retired';
+export type AssetCondition = 'excellent' | 'good' | 'fair' | 'poor' | 'broken';
+
+export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = {
+  laptop: 'Laptop',
+  desktop: 'Desktop',
+  mobile: 'Mobile',
+  tablet: 'Tablet',
+  accessory: 'Accessory',
+  furniture: 'Furniture',
+  vehicle: 'Vehicle',
+  other: 'Other',
+};
+
+export const ASSET_STATUS_LABELS: Record<AssetStatus, string> = {
+  available: 'Available',
+  assigned: 'Assigned',
+  maintenance: 'Maintenance',
+  retired: 'Retired',
+};
+
+export const ASSET_CONDITION_LABELS: Record<AssetCondition, string> = {
+  excellent: 'Excellent',
+  good: 'Good',
+  fair: 'Fair',
+  poor: 'Poor',
+  broken: 'Broken',
+};
+
+export const ASSET_MANAGER_ROLES: Role[] = ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager'];
+export const canManageAssetsRole = (role: Role): boolean => ASSET_MANAGER_ROLES.includes(role);
+
+export interface AssetAssignmentRecord {
+  _id: string;
+  asset?: Pick<AssetRecord, '_id' | 'tag' | 'name'> | string;
+  employee: PersonLite | string;
+  assignedAt: string;
+  returnedAt?: string;
+  assignedBy?: PersonLite | string | null;
+  returnedBy?: PersonLite | string | null;
+  conditionOnAssign: AssetCondition;
+  conditionOnReturn?: AssetCondition;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AssetRecord {
+  _id: string;
+  tag: string;
+  name: string;
+  category: AssetCategory;
+  brand?: string;
+  model?: string;
+  serial?: string;
+  purchaseDate?: string;
+  purchaseCost?: number;
+  vendor?: string;
+  location?: string;
+  status: AssetStatus;
+  condition: AssetCondition;
+  notes?: string;
+  currentHolder?: PersonLite | string | null;
+  assignedAt?: string;
+  createdBy?: PersonLite | string | null;
+  assignments?: AssetAssignmentRecord[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AssetStats {
+  total: number;
+  available: number;
+  assigned: number;
+  maintenance: number;
+  retired: number;
+  activeAssignments: number;
+}
+
+export interface AssetsData {
+  items: AssetRecord[];
+  summary: AssetStats;
+  assignments: AssetAssignmentRecord[];
+  canManage: boolean;
+}
