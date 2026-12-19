@@ -158,14 +158,54 @@ export interface EmploymentProfile {
   declaration: DeclarationInfo;
 }
 
+export type DocumentExpiryStatus = 'none' | 'valid' | 'expiring' | 'expired';
+
+export const DOCUMENT_EXPIRY_LABELS: Record<DocumentExpiryStatus, string> = {
+  none: 'No expiry',
+  valid: 'Valid',
+  expiring: 'Expiring soon',
+  expired: 'Expired',
+};
+
 export interface EmployeeDocumentMeta {
   _id: string;
   kind: DocumentKind;
   name: string;
   mimeType: string;
   size: number;
+  expiryDate?: string;
+  daysLeft?: number | null;
+  expiryStatus: DocumentExpiryStatus;
   createdAt?: string;
 }
+
+export interface DocumentExpiryItem {
+  _id: string;
+  name: string;
+  kind: DocumentKind;
+  employee: PersonLite;
+  expiryDate?: string;
+  daysLeft: number | null;
+  expiryStatus: DocumentExpiryStatus;
+}
+
+export interface DocumentExpirySummary {
+  tracked: number;
+  valid: number;
+  expiring: number;
+  expired: number;
+  alerts: number;
+}
+
+export interface DocumentExpiryData {
+  items: DocumentExpiryItem[];
+  summary: DocumentExpirySummary;
+  alertDays: number;
+  canManage: boolean;
+}
+
+export const HR_MANAGER_ROLES: Role[] = ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager'];
+export const canManageHrRole = (role: Role): boolean => HR_MANAGER_ROLES.includes(role);
 
 export interface SessionUser {
   _id: string;

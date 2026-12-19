@@ -16,6 +16,7 @@ const NAV: Array<[string, string, Role[]]> = [
   ['/performance', 'Performance', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee']],
   ['/training', 'Training', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee']],
   ['/assets', 'Assets', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee']],
+  ['/documents/expiry', 'Document alerts', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee']],
   ['/payroll', 'Payslips & payroll', ['super_admin', 'admin', 'hr', 'hr_admin', 'payroll_officer', 'employee']],
   ['/announcements', 'Announcements', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'department_manager', 'team_leader', 'payroll_officer', 'recruiter', 'employee']],
   ['--', 'Management', ['super_admin', 'admin', 'hr', 'hr_admin', 'hr_manager', 'recruiter']],

@@ -552,12 +552,18 @@ export interface IAuditLog {
 export const DOCUMENT_KINDS = ['cnic', 'photograph', 'certificates', 'experience', 'cv'] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
+export const DOCUMENT_EXPIRY_STATUSES = ['none', 'valid', 'expiring', 'expired'] as const;
+export type DocumentExpiryStatus = (typeof DOCUMENT_EXPIRY_STATUSES)[number];
+
 export interface EmployeeDocumentMeta {
   _id: string;
   kind: DocumentKind;
   name: string;
   mimeType: string;
   size: number;
+  expiryDate?: string;
+  daysLeft?: number | null;
+  expiryStatus: DocumentExpiryStatus;
   createdAt: Date;
 }
 
@@ -568,6 +574,7 @@ export interface IEmployeeDocument {
   mimeType: string;
   size: number;
   data: Buffer;
+  expiryDate?: string;
   uploadedBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -1083,11 +1090,13 @@ const employeeDocumentSchema = new Schema(
     mimeType: { type: String, required: true },
     size: { type: Number, required: true, min: 0 },
     data: { type: Buffer, required: true, select: false },
+    expiryDate: String,
     uploadedBy: ref('User'),
   },
   { timestamps: true },
 );
 employeeDocumentSchema.index({ user: 1, kind: 1 });
+employeeDocumentSchema.index({ expiryDate: 1 });
 
 export const User: Model<IUser> = (models.User as Model<IUser>) || model<IUser>('User', userSchema);
 export const Company: Model<ICompany> = (models.Company as Model<ICompany>) || model<ICompany>('Company', companySchema);

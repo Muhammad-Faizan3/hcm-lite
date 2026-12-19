@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { json, route, type RouteContext } from '@/lib/api';
+import { json, readJson, route, type RouteContext } from '@/lib/api';
 import { requireUser } from '@/lib/auth';
-import { assertEmployeeAccess } from '@/lib/documents';
+import { assertEmployeeAccess, normalizeExpiryDate, toDocumentMeta } from '@/lib/documents';
 import { httpError, logAudit } from '@/lib/helpers';
 import { EmployeeDocument, User } from '@/lib/models';
 
@@ -26,6 +26,24 @@ export const GET = route<{ id: string; docId: string }>(async (req, ctx: Documen
       'Cache-Control': 'private, no-store',
     },
   });
+});
+
+export const PUT = route<{ id: string; docId: string }>(async (req, ctx: DocumentContext) => {
+  const actor = await requireUser(req);
+  const { id, docId } = await ctx.params;
+  assertEmployeeAccess(actor, id);
+
+  const document = await EmployeeDocument.findOne({ _id: docId, user: id });
+  if (!document) throw httpError(404, 'Document not found');
+
+  const body = await readJson<Record<string, unknown>>(req);
+  if (!Object.prototype.hasOwnProperty.call(body, 'expiryDate')) {
+    throw httpError(400, 'Expiry date is required');
+  }
+  document.expiryDate = normalizeExpiryDate(body.expiryDate);
+  await document.save();
+  await logAudit(actor, 'UPDATE', 'Employee document', `${document.kind} ${document.name}: expiry ${document.expiryDate || 'cleared'}`);
+  return json(toDocumentMeta(document));
 });
 
 export const DELETE = route<{ id: string; docId: string }>(async (req, ctx: DocumentContext) => {

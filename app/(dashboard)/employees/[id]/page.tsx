@@ -7,6 +7,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Alert, Empty, Field, Toast, useToast } from '@/components/ui';
 import api, { errMsg } from '@/lib/client/api';
 import {
+  DOCUMENT_EXPIRY_LABELS,
   EMPLOYMENT_STATUS_LABELS,
   type BankDetails,
   type Company,
@@ -137,6 +138,7 @@ export default function EmploymentFormPage() {
   const [org, setOrg] = useState<OrganizationData>({ departments: [], designations: [] });
   const [people, setPeople] = useState<PersonLite[]>([]);
   const [documents, setDocuments] = useState<EmployeeDocumentMeta[]>([]);
+  const [expiryDrafts, setExpiryDrafts] = useState<Partial<Record<DocumentKind, string>>>({});
   const [editing, setEditing] = useState(false);
   const [uploading, setUploading] = useState<DocumentKind | null>(null);
   const [busy, setBusy] = useState(false);
@@ -308,6 +310,7 @@ export default function EmploymentFormPage() {
       const data = new FormData();
       data.append('kind', kind);
       data.append('file', file);
+      if (expiryDrafts[kind]) data.append('expiryDate', expiryDrafts[kind]);
       await api.post(`/users/${id}/documents`, data);
       say('Document uploaded');
       const response = await api.get<EmployeeDocumentMeta[]>(`/users/${id}/documents`);
@@ -316,6 +319,22 @@ export default function EmploymentFormPage() {
       say(errMsg(uploadError), 'err');
     } finally {
       setUploading(null);
+    }
+  };
+
+  const updateExpiry = async (kind: DocumentKind, value: string) => {
+    if (!id) return;
+    const document = documents.find((item) => item.kind === kind);
+    setExpiryDrafts((current) => ({ ...current, [kind]: value }));
+    if (!document) return;
+    try {
+      const response = await api.put<EmployeeDocumentMeta>(`/users/${id}/documents/${document._id}`, {
+        expiryDate: value || null,
+      });
+      setDocuments((current) => current.map((item) => (item._id === document._id ? response.data : item)));
+      say(value ? 'Expiry date saved' : 'Expiry date cleared');
+    } catch (expiryError) {
+      say(errMsg(expiryError), 'err');
     }
   };
 
@@ -720,6 +739,14 @@ export default function EmploymentFormPage() {
                             {document.name}
                           </button>
                           <small>{sizeLabel(document.size)}</small>
+                          {document.expiryStatus !== 'none' && (
+                            <small>
+                              <span className={`badge b-${document.expiryStatus}`}>
+                                {DOCUMENT_EXPIRY_LABELS[document.expiryStatus]}
+                              </span>{' '}
+                              {document.expiryDate || ''}
+                            </small>
+                          )}
                           {canManageDocuments && (
                             <button
                               type="button"
@@ -733,6 +760,17 @@ export default function EmploymentFormPage() {
                         </li>
                       ))}
                     </ul>
+                  )}
+                  {canManageDocuments && (
+                    <label className="doc-expiry print-hide">
+                      Expiry
+                      <input
+                        type="date"
+                        aria-label={`${label} expiry date`}
+                        value={expiryDrafts[kind] ?? items[0]?.expiryDate ?? ''}
+                        onChange={(event) => void updateExpiry(kind, event.target.value)}
+                      />
+                    </label>
                   )}
                   {canManageDocuments && (
                     <label className="btn ghost sm doc-upload print-hide">

@@ -1,6 +1,6 @@
 # HCM Lite
 
-Human Capital Management Lite: employees, recruitment and onboarding, attendance, leave, performance goals and reviews, training, assets and assignment history, reports and analytics, salary, payroll, payslip PDFs, announcements, notifications, audit log and an AI assistant. Stack: **Next.js (App Router) + TypeScript**, MongoDB with Mongoose, and a React 19 client. The API and UI are served by one Next.js application.
+Human Capital Management Lite: employees, recruitment and onboarding, attendance, leave, performance goals and reviews, training, assets and assignment history, document expiry alerts, reports and analytics, salary, payroll, payslip PDFs, announcements, notifications, audit log and an AI assistant. Stack: **Next.js (App Router) + TypeScript**, MongoDB with Mongoose, and a React 19 client. The API and UI are served by one Next.js application.
 
 ## Run locally
 
@@ -50,7 +50,7 @@ For a new deployment, set `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, and a uni
 
 Other employees: hamza@, fatima@, usman@hcm.com (same password as Sara). Change passwords before any real use.
 
-The demo database includes one open job opening with candidates across the pipeline, a partly completed onboarding checklist for Sara, an active performance cycle with goals, self/manager reviews and a closed prior cycle for appraisal history, training programs with sample enrollments, and sample assets with active and returned assignments.
+The demo database includes one open job opening with candidates across the pipeline, a partly completed onboarding checklist for Sara, an active performance cycle with goals, self/manager reviews and a closed prior cycle for appraisal history, training programs with sample enrollments, sample assets with active and returned assignments, and employee documents with one expiring, one expired and one valid expiry date.
 
 ## Public read-only demo
 
@@ -99,6 +99,7 @@ app/
     performance/        Goals, review cycles and self/manager reviews
     training/           Training programs and enrollments
     assets/             Inventory, assignments and return history
+    documents/expiry/   Document expiry alerts and reminder action
     reports/            Read-only HR analytics and monthly trends
     organization/       Department and designation management
   api/**/route.ts       Next.js route handlers (the HTTP API)
@@ -114,6 +115,7 @@ lib/
   performance.ts        Goal/cycle validation and performance summary helpers
   training.ts           Training program/enrollment validation helpers
   assets.ts             Asset validation, status transitions and stats
+  documents.ts          Document access, expiry validation and alert helpers
   reports.ts            Report period, access scoping and aggregation helpers
   config.ts             Environment validation and demo-mode rules
   services/             Dashboard, reports aggregation and AI assistant
@@ -138,6 +140,7 @@ Roles: `super_admin`, `admin`, `hr`, `hr_admin`, `hr_manager`, `department_manag
 | Performance goals and reviews | manage all | manage all | own only | own only | own only |
 | Training programs and enrollments | manage all | manage all | own only | own only | own only |
 | Assets, assignments and returns | manage all | manage all | own only | own only | own only |
+| Document expiry alerts | all + reminders | all + reminders | own only | own only | own only |
 | Salary structure, run payroll | yes | yes | no | yes | no |
 | Approve leave | all | employees only | no | no | no |
 | Attendance for everyone | yes | yes | own only | own only | own only |
@@ -159,6 +162,7 @@ Permissions are enforced on the server (JWT plus role checks); the UI only hides
 - Ratings use a 1–5 scale. Employees submit their self review first; the manager review can then be submitted. Employees cannot edit a self review once the manager review is in.
 - Assets carry a tag, category, status (`available`, `assigned`, `maintenance`, `retired`) and condition (`excellent` to `broken`). Only HR/admin can create, edit, assign, return or delete them; everyone else sees only assets assigned to them.
 - An asset can be assigned only when it is available with no active assignment. Assigning sets the holder and records an assignment in the history. Returning a `poor` or `broken` asset sends it to `maintenance`; other conditions return it to `available`. Assigned or retired assets cannot have their status changed directly, and an asset with an active holder cannot be deleted.
+- Employee documents can carry an optional expiry date (YYYY-MM-DD). A document is `expiring` within 30 days of expiry and `expired` afterwards; others are `valid`. Only HR/admin can send bulk expiry reminders, and an unread reminder with the same message is not duplicated. Employees see alerts for their own documents only.
 
 ## AI assistant
 
@@ -166,4 +170,4 @@ Set `ANTHROPIC_API_KEY` to use a hosted LLM (model via `AI_MODEL`). Each questio
 
 ## Tests
 
-`npm test` runs Vitest unit tests for configuration guards, date/payroll logic, leave-intent parsing, employment-form validation, recruitment validation/stage rules, performance goal/cycle validation and review summaries, asset validation/status rules, and RBAC role helpers.
+`npm test` runs Vitest unit tests for configuration guards, date/payroll logic, leave-intent parsing, employment-form validation, recruitment validation/stage rules, performance goal/cycle validation and review summaries, asset validation/status rules, document expiry rules, and RBAC role helpers.

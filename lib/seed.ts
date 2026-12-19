@@ -842,6 +842,40 @@ export async function seed({ reset = false }: SeedOptions = {}): Promise<boolean
     },
   ]);
 
+  const demoPdf = Buffer.from('%PDF-1.4\n% HCM Lite demo document\n');
+  await EmployeeDocument.insertMany([
+    {
+      user: sara._id,
+      kind: 'cnic',
+      name: 'Sara-CNIC.pdf',
+      mimeType: 'application/pdf',
+      size: demoPdf.length,
+      data: demoPdf,
+      expiryDate: day(10),
+      uploadedBy: hr._id,
+    },
+    {
+      user: hamza._id,
+      kind: 'cnic',
+      name: 'Hamza-CNIC.pdf',
+      mimeType: 'application/pdf',
+      size: demoPdf.length,
+      data: demoPdf,
+      expiryDate: day(-5),
+      uploadedBy: hr._id,
+    },
+    {
+      user: fatima._id,
+      kind: 'experience',
+      name: 'Fatima-Experience.pdf',
+      mimeType: 'application/pdf',
+      size: demoPdf.length,
+      data: demoPdf,
+      expiryDate: day(200),
+      uploadedBy: hr._id,
+    },
+  ]);
+
   await Notification.create({
     user: sara._id,
     message: `Your ${cycle.name} self review is pending.`,

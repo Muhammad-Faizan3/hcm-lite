@@ -5,6 +5,7 @@ import {
   MAX_DOCUMENT_BYTES,
   assertEmployeeAccess,
   isDocumentKind,
+  normalizeExpiryDate,
   toDocumentMeta,
 } from '@/lib/documents';
 import { httpError, logAudit } from '@/lib/helpers';
@@ -21,7 +22,7 @@ export const GET = route<{ id: string }>(async (req, ctx: IdContext) => {
 
   if (!(await User.exists({ _id: id }))) throw httpError(404, 'Employee not found');
   const documents = await EmployeeDocument.find({ user: id }).sort({ createdAt: -1 });
-  return json(documents.map(toDocumentMeta));
+  return json(documents.map((document) => toDocumentMeta(document)));
 });
 
 export const POST = route<{ id: string }>(async (req, ctx: IdContext) => {
@@ -41,6 +42,7 @@ export const POST = route<{ id: string }>(async (req, ctx: IdContext) => {
 
   const kind = String(form.get('kind') || '');
   if (!isDocumentKind(kind)) throw httpError(400, 'Choose a valid document type');
+  const expiryDate = normalizeExpiryDate(form.get('expiryDate'));
 
   const file = form.get('file');
   if (!file || typeof file === 'string') throw httpError(400, 'Choose a file to upload');
@@ -60,6 +62,7 @@ export const POST = route<{ id: string }>(async (req, ctx: IdContext) => {
     mimeType,
     size: file.size,
     data: Buffer.from(await file.arrayBuffer()),
+    expiryDate,
     uploadedBy: actor._id,
   });
 
